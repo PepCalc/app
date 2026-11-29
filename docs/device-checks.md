@@ -26,6 +26,7 @@ The e2e suite covers only the web build. Run these checks on a phone before a re
 1. Every tab opens: Today, Stack, Calculator, Progress, Settings.
 2. On Android, pressing the system back button from a peptide page returns to Stack, and from All entries returns to Progress.
 3. The floating Log button clears the Android gesture bar cleanly at the bottom of every tab.
+4. Opening the Log sheet or Mixing advisor and swiping down inside it dismisses the sheet without opening a row or triggering page bounce or pull-to-refresh.
 
 ## Schedules
 

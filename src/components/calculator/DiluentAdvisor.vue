@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, useId, watch } from 'vue'
 import { useDiluentAdvisor, type MixContext } from '@/composables/useDiluentAdvisor'
 import type { InjectionSiteNote } from '@/domain/catalog'
 import type { Concentration } from '@/domain/reconstitution'
 import type { DiluentOption, DiluentProblem, MarkFit } from '@/domain/diluent'
 import { scaleLabel, type SyringeReading } from '@/domain/syringe'
 import { formatQuantity, roundTo, unitLabel, type Quantity } from '@/domain/units'
+import BottomSheet from '@/components/common/BottomSheet.vue'
 import PresetPicker from '@/components/common/PresetPicker.vue'
 import SourceBadge from '@/components/common/SourceBadge.vue'
 
 const props = defineProps<{ context: MixContext; dose: Quantity | null }>()
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ choose: [waterMl: number] }>()
+const titleId = useId()
 
 const advisor = useDiluentAdvisor(() => props.context)
 const { state } = advisor
@@ -114,177 +116,172 @@ function choose() {
 </script>
 
 <template>
-  <v-bottom-sheet v-model="open" inset scrollable max-width="640">
-    <v-card class="advisor">
-      <v-card-item>
-        <p class="pc-eyebrow">Mixing advisor</p>
-        <v-card-title>How much water to add</v-card-title>
-        <v-card-subtitle class="pc-num advisor__subtitle">{{ mixLabel }}</v-card-subtitle>
-      </v-card-item>
+  <BottomSheet v-model="open" scrollable :max-width="640" :aria-labelledby="titleId">
+    <v-card-item>
+      <p class="pc-eyebrow">Mixing advisor</p>
+      <v-card-title :id="titleId">How much water to add</v-card-title>
+      <v-card-subtitle class="pc-num advisor__subtitle">{{ mixLabel }}</v-card-subtitle>
+    </v-card-item>
 
-      <v-card-text class="pc-stack">
-        <fieldset class="advisor__fieldset">
-          <legend class="pc-label">Doses you plan to draw</legend>
-          <div class="pc-stack pc-stack--tight">
-            <div class="d-flex ga-3">
-              <v-text-field
-                :model-value="state.lowDose ?? ''"
-                label="Dose"
-                :suffix="unitLabel(state.doseUnit)"
-                type="number"
-                inputmode="decimal"
-                hide-details
-                @update:model-value="state.lowDose = parseDose($event)"
-              />
-              <v-text-field
-                :model-value="state.highDose ?? ''"
-                label="Up to"
-                placeholder="Same"
-                persistent-placeholder
-                :suffix="unitLabel(state.doseUnit)"
-                type="number"
-                inputmode="decimal"
-                hide-details
-                @update:model-value="state.highDose = parseDose($event)"
-              />
-            </div>
-            <div class="d-flex flex-wrap align-center ga-3">
-              <v-btn-toggle
-                v-if="advisor.doseUnits.value.length > 1"
-                :model-value="state.doseUnit"
-                mandatory
-                density="compact"
-                aria-label="Dose unit"
-                @update:model-value="advisor.actions.setDoseUnit($event)"
-              >
-                <v-btn v-for="u in advisor.doseUnits.value" :key="u" :value="u">{{
-                  unitLabel(u)
-                }}</v-btn>
-              </v-btn-toggle>
-              <span class="text-body-small pc-faint">Add a top dose if you'll titrate.</span>
-            </div>
+    <v-card-text class="pc-stack">
+      <fieldset class="advisor__fieldset">
+        <legend class="pc-label">Doses you plan to draw</legend>
+        <div class="pc-stack pc-stack--tight">
+          <div class="d-flex ga-3">
+            <v-text-field
+              :model-value="state.lowDose ?? ''"
+              label="Dose"
+              :suffix="unitLabel(state.doseUnit)"
+              type="number"
+              inputmode="decimal"
+              hide-details
+              @update:model-value="state.lowDose = parseDose($event)"
+            />
+            <v-text-field
+              :model-value="state.highDose ?? ''"
+              label="Up to"
+              placeholder="Same"
+              persistent-placeholder
+              :suffix="unitLabel(state.doseUnit)"
+              type="number"
+              inputmode="decimal"
+              hide-details
+              @update:model-value="state.highDose = parseDose($event)"
+            />
           </div>
-        </fieldset>
-
-        <PresetPicker
-          v-model="state.vialCapacityMl"
-          input-id="vial-capacity"
-          label="Vial size"
-          :presets="VIAL_SIZES_ML"
-          unit-label="mL"
-          hint="How much the glass vial holds."
-        />
-        <section aria-label="Water volumes" aria-live="polite" class="pc-stack">
-          <v-alert v-if="problem" type="warning" variant="tonal" density="compact">
-            {{ problem }}
-          </v-alert>
-
-          <template v-else-if="advisor.selected.value">
-            <div>
-              <div class="advisor__headline">
-                <span class="pc-muted">Add</span>
-                <span class="advisor__value pc-num" data-testid="advisor-water">{{
-                  advisor.selected.value.waterMl
-                }}</span>
-                <span class="advisor__unit">mL</span>
-              </div>
-              <p class="pc-muted pc-num">
-                {{ strength(advisor.selected.value.concentration) }} · {{ doseRangeLabel }} draws
-                {{ drawLabel(advisor.selected.value) }}
-              </p>
-            </div>
-            <p
-              v-if="advisor.selected.value.topUp"
-              class="pc-inset pa-3 text-body-medium"
-              data-testid="advisor-top-up"
+          <div class="d-flex flex-wrap align-center ga-3">
+            <v-btn-toggle
+              v-if="advisor.doseUnits.value.length > 1"
+              :model-value="state.doseUnit"
+              mandatory
+              density="compact"
+              aria-label="Dose unit"
+              @update:model-value="advisor.actions.setDoseUnit($event)"
             >
-              To reduce stinging, draw the dose, then pull water into the same syringe up to
-              <strong class="pc-num">{{
-                readingRange(advisor.selected.value.topUp.low, advisor.selected.value.topUp.high)
-              }}</strong
-              >.
-            </p>
+              <v-btn v-for="u in advisor.doseUnits.value" :key="u" :value="u">{{
+                unitLabel(u)
+              }}</v-btn>
+            </v-btn-toggle>
+            <span class="text-body-small pc-faint">Add a top dose if you'll titrate.</span>
+          </div>
+        </div>
+      </fieldset>
 
-            <div role="radiogroup" aria-label="Water to add" class="advisor__options">
-              <button
-                v-for="o in advisor.options.value"
-                :key="o.waterMl"
-                type="button"
-                role="radio"
-                :aria-checked="o === advisor.selected.value"
-                :class="[
-                  'advisor__option',
-                  { 'advisor__option--on': o === advisor.selected.value },
-                ]"
-                @click="advisor.actions.select(o.waterMl)"
-              >
-                <span class="advisor__water pc-num">{{ o.waterMl }} mL</span>
-                <span class="pc-num pc-muted">{{ strength(o.concentration) }}</span>
-                <span class="pc-num text-end">{{ drawLabel(o) }}</span>
-                <span class="advisor__tags">
-                  <span
-                    v-for="t in tagsFor(o)"
-                    :key="t.text"
-                    :class="['pc-badge', `pc-badge--${t.tone}`]"
-                    ><span class="pc-badge__dot" />{{ t.text }}</span
-                  >
-                </span>
-              </button>
+      <PresetPicker
+        v-model="state.vialCapacityMl"
+        input-id="vial-capacity"
+        label="Vial size"
+        :presets="VIAL_SIZES_ML"
+        unit-label="mL"
+        hint="How much the glass vial holds."
+      />
+      <section aria-label="Water volumes" aria-live="polite" class="pc-stack">
+        <v-alert v-if="problem" type="warning" variant="tonal" density="compact">
+          {{ problem }}
+        </v-alert>
+
+        <template v-else-if="advisor.selected.value">
+          <div>
+            <div class="advisor__headline">
+              <span class="pc-muted">Add</span>
+              <span class="advisor__value pc-num" data-testid="advisor-water">{{
+                advisor.selected.value.waterMl
+              }}</span>
+              <span class="advisor__unit">mL</span>
             </div>
-
-            <p class="text-body-small pc-faint">
-              {{ reason }}
-              <template v-if="gentlerNeedsMl">
-                A gentler mix needs {{ gentlerNeedsMl }} mL, more than the vial holds.
-              </template>
+            <p class="pc-muted pc-num">
+              {{ strength(advisor.selected.value.concentration) }} · {{ doseRangeLabel }} draws
+              {{ drawLabel(advisor.selected.value) }}
             </p>
-          </template>
+          </div>
+          <p
+            v-if="advisor.selected.value.topUp"
+            class="pc-inset pa-3 text-body-medium"
+            data-testid="advisor-top-up"
+          >
+            To reduce stinging, draw the dose, then pull water into the same syringe up to
+            <strong class="pc-num">{{
+              readingRange(advisor.selected.value.topUp.low, advisor.selected.value.topUp.high)
+            }}</strong
+            >.
+          </p>
 
-          <p v-else class="pc-muted">Enter your dose above.</p>
-        </section>
+          <div role="radiogroup" aria-label="Water to add" class="advisor__options">
+            <button
+              v-for="o in advisor.options.value"
+              :key="o.waterMl"
+              type="button"
+              role="radio"
+              :aria-checked="o === advisor.selected.value"
+              :class="['advisor__option', { 'advisor__option--on': o === advisor.selected.value }]"
+              @click="advisor.actions.select(o.waterMl)"
+            >
+              <span class="advisor__water pc-num">{{ o.waterMl }} mL</span>
+              <span class="pc-num pc-muted">{{ strength(o.concentration) }}</span>
+              <span class="pc-num text-end">{{ drawLabel(o) }}</span>
+              <span class="advisor__tags">
+                <span
+                  v-for="t in tagsFor(o)"
+                  :key="t.text"
+                  :class="['pc-badge', `pc-badge--${t.tone}`]"
+                  ><span class="pc-badge__dot" />{{ t.text }}</span
+                >
+              </span>
+            </button>
+          </div>
 
-        <section
-          v-for="c in advisor.concerns.value"
-          :key="c.name"
-          class="pc-inset pa-3"
-          :aria-label="`${c.name} at the injection site`"
-        >
-          <p class="pc-label">{{ c.name }} at the injection site</p>
-          <p class="text-body-small mb-2">
-            {{ c.note.note }}
-            <template v-if="c.note.maxMgPerMl">
-              PepCalc aims for
-              <strong class="pc-num">{{ c.note.maxMgPerMl }} mg/mL</strong> or weaker, below where
-              users report stinging.
+          <p class="text-body-small pc-faint">
+            {{ reason }}
+            <template v-if="gentlerNeedsMl">
+              A gentler mix needs {{ gentlerNeedsMl }} mL, more than the vial holds.
             </template>
           </p>
-          <details>
-            <summary>
-              <span class="advisor__badges">
-                <SourceBadge v-for="kind in sourceKinds(c.note)" :key="kind" :kind="kind" />
-              </span>
-            </summary>
-            <ul class="advisor__sources text-body-small">
-              <li v-for="s in c.note.sources" :key="s.citation">
-                <a v-if="s.url" :href="s.url" target="_blank" rel="noopener noreferrer">{{
-                  s.citation
-                }}</a>
-                <span v-else class="pc-muted">{{ s.citation }}</span>
-              </li>
-            </ul>
-          </details>
-        </section>
-      </v-card-text>
+        </template>
 
-      <v-card-actions>
-        <v-spacer />
-        <v-btn variant="text" @click="open = false">Cancel</v-btn>
-        <v-btn color="primary" variant="flat" :disabled="!advisor.selected.value" @click="choose">
-          {{ advisor.selected.value ? `Use ${advisor.selected.value.waterMl} mL` : 'Use' }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-bottom-sheet>
+        <p v-else class="pc-muted">Enter your dose above.</p>
+      </section>
+
+      <section
+        v-for="c in advisor.concerns.value"
+        :key="c.name"
+        class="pc-inset pa-3"
+        :aria-label="`${c.name} at the injection site`"
+      >
+        <p class="pc-label">{{ c.name }} at the injection site</p>
+        <p class="text-body-small mb-2">
+          {{ c.note.note }}
+          <template v-if="c.note.maxMgPerMl">
+            PepCalc aims for
+            <strong class="pc-num">{{ c.note.maxMgPerMl }} mg/mL</strong> or weaker, below where
+            users report stinging.
+          </template>
+        </p>
+        <details>
+          <summary>
+            <span class="advisor__badges">
+              <SourceBadge v-for="kind in sourceKinds(c.note)" :key="kind" :kind="kind" />
+            </span>
+          </summary>
+          <ul class="advisor__sources text-body-small">
+            <li v-for="s in c.note.sources" :key="s.citation">
+              <a v-if="s.url" :href="s.url" target="_blank" rel="noopener noreferrer">{{
+                s.citation
+              }}</a>
+              <span v-else class="pc-muted">{{ s.citation }}</span>
+            </li>
+          </ul>
+        </details>
+      </section>
+    </v-card-text>
+
+    <v-card-actions>
+      <v-spacer />
+      <v-btn variant="text" @click="open = false">Cancel</v-btn>
+      <v-btn color="primary" variant="flat" :disabled="!advisor.selected.value" @click="choose">
+        {{ advisor.selected.value ? `Use ${advisor.selected.value.waterMl} mL` : 'Use' }}
+      </v-btn>
+    </v-card-actions>
+  </BottomSheet>
 </template>
 
 <style scoped>

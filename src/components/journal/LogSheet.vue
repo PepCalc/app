@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
+import BottomSheet from '@/components/common/BottomSheet.vue'
 import { LOG_KINDS, type LogKind } from '@/logKinds'
 import { PhotoReadError, preparePhoto } from '@/services/photos/preparePhoto'
 import { nowIso, toIso } from '@/services/time'
@@ -44,39 +45,37 @@ async function onPhotoFile(event: Event) {
 </script>
 
 <template>
-  <v-bottom-sheet v-model="log.sheetOpen" max-width="520" :aria-labelledby="titleId">
-    <v-card>
-      <v-card-item>
-        <v-card-title :id="titleId">Log</v-card-title>
-      </v-card-item>
-      <v-list class="sheet-list bg-transparent" density="comfortable">
-        <div v-for="k in LOG_KINDS" :key="k.kind" role="listitem" class="sheet-row">
-          <v-list-item
-            tag="button"
-            type="button"
-            role="button"
-            class="sheet-item"
-            :prepend-icon="k.icon"
-            :title="k.title"
-            :subtitle="disabledFor(k)?.hint"
-            :disabled="Boolean(disabledFor(k))"
-            :aria-disabled="Boolean(disabledFor(k)) || undefined"
-            min-height="56"
-            @click="choose(k)"
-          />
-          <v-btn
-            v-if="disabledFor(k)?.to"
-            :to="disabledFor(k)!.to"
-            variant="text"
-            class="sheet-action"
-            @click="log.sheetOpen = false"
-          >
-            Calculator
-          </v-btn>
-        </div>
-      </v-list>
-    </v-card>
-  </v-bottom-sheet>
+  <BottomSheet v-model="log.sheetOpen" :max-width="520" :aria-labelledby="titleId">
+    <v-card-item>
+      <v-card-title :id="titleId">Log</v-card-title>
+    </v-card-item>
+    <v-list class="sheet-list bg-transparent" density="comfortable">
+      <div v-for="k in LOG_KINDS" :key="k.kind" role="listitem" class="sheet-row">
+        <v-list-item
+          tag="button"
+          type="button"
+          role="button"
+          class="sheet-item"
+          :prepend-icon="k.icon"
+          :title="k.title"
+          :subtitle="disabledFor(k)?.hint"
+          :disabled="Boolean(disabledFor(k))"
+          :aria-disabled="Boolean(disabledFor(k)) || undefined"
+          min-height="56"
+          @click="choose(k)"
+        />
+        <v-btn
+          v-if="disabledFor(k)?.to"
+          :to="disabledFor(k)!.to"
+          variant="text"
+          class="sheet-action"
+          @click="log.sheetOpen = false"
+        >
+          Calculator
+        </v-btn>
+      </div>
+    </v-list>
+  </BottomSheet>
   <input
     ref="photoInput"
     type="file"

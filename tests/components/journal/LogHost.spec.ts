@@ -162,4 +162,56 @@ describe('LogHost', () => {
     input = document.body.querySelector('[role="dialog"] input[type="number"]') as HTMLInputElement
     expect(input.value).toBe('')
   })
+
+  it('closes the Log sheet on a downward swipe without opening the touched kind', async () => {
+    mountHost()
+    const log = useLogStore()
+    log.openSheet()
+    await flushUi()
+
+    const card = document.body.querySelector('.v-bottom-sheet .v-card') as HTMLElement
+    Object.defineProperty(card, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 444,
+        width: 390,
+        height: 400,
+        top: 444,
+        right: 390,
+        bottom: 844,
+        left: 0,
+        toJSON: () => ({}),
+      }),
+    })
+
+    const weightBtn = [...card.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Weight'),
+    ) as HTMLButtonElement
+    const startTouch = new Touch({ identifier: 1, target: weightBtn, clientX: 160, clientY: 560 })
+    weightBtn.dispatchEvent(
+      new TouchEvent('touchstart', {
+        bubbles: true,
+        touches: [startTouch],
+        changedTouches: [startTouch],
+      }),
+    )
+    const moveTouch = new Touch({ identifier: 1, target: weightBtn, clientX: 160, clientY: 700 })
+    weightBtn.dispatchEvent(
+      new TouchEvent('touchmove', {
+        bubbles: true,
+        cancelable: true,
+        touches: [moveTouch],
+        changedTouches: [moveTouch],
+      }),
+    )
+    weightBtn.dispatchEvent(
+      new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [moveTouch] }),
+    )
+    weightBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await flushUi()
+
+    expect(log.sheetOpen).toBe(false)
+    expect(log.target).toBeNull()
+  })
 })

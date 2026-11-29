@@ -203,6 +203,22 @@
     border: 1px solid var(--pc-glass-line);
   }
 
+  .v-bottom-sheet > .v-overlay__content > .v-card {
+    border-radius: var(--pc-radius-xl) var(--pc-radius-xl) 0 0;
+    border-bottom: 0;
+    overscroll-behavior: contain;
+    transition: translate var(--pc-dur-base) var(--pc-ease-standard);
+  }
+
+  .v-bottom-sheet > .v-overlay__content > .v-card.pc-sheet-dragging {
+    transition: none;
+    user-select: none;
+  }
+
+  .v-bottom-sheet > .v-overlay__content > .v-card > .v-card-item {
+    padding-top: 8px;
+  }
+
   /*
    * Vuetify's scroll block only locks elements that are scrollable when a dialog opens. The
    * disclaimer opens before the first view has laid out, so the page was left scrollable

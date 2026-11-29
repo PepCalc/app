@@ -133,6 +133,81 @@ test('the mixing advisor dilutes GHK-Cu and fills in the water', async ({ page }
   await expect(page.getByText(/is stronger than/)).toBeHidden()
 })
 
+test('dismisses the mixing advisor by swiping down inside it', async ({ page, browserName }) => {
+  await openCalculator(page)
+  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+
+  await page.getByRole('button', { name: 'Help me choose' }).click()
+  const advisor = page.getByRole('dialog', { name: 'How much water to add' })
+  const card = advisor.locator('.v-card')
+  await expect(card).toBeVisible()
+  let lastY: number | undefined
+  await expect
+    .poll(async () => {
+      const box = await card.boundingBox()
+      if (!box) return false
+      const settled = lastY !== undefined && Math.abs(box.y - lastY) < 0.5
+      lastY = box.y
+      return settled
+    })
+    .toBe(true)
+
+  const header = advisor.locator('.v-card-item')
+  const box = await header.boundingBox()
+  if (!box) throw new Error('Advisor header has no box')
+  const x = box.x + box.width / 2
+  const startY = box.y + box.height / 2
+  const endY = startY + 140
+
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      points: { x: number; y: number }[],
+      timestamp: number,
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points, timestamp })
+    let t = Date.now() / 1000
+    await touch('touchStart', [{ x, y: startY }], t)
+    for (let i = 1; i <= 6; i++) {
+      t += 0.016
+      await touch('touchMove', [{ x, y: startY + ((endY - startY) * i) / 6 }], t)
+    }
+    await touch('touchEnd', [], t + 0.016)
+    await cdp.detach()
+  } else {
+    await header.evaluate(
+      async (el, { x: cx, startY: sy, endY: ey }) => {
+        const dispatch = (type: 'touchstart' | 'touchmove' | 'touchend', y: number) => {
+          const touch = new Touch({ identifier: 1, target: el, clientX: cx, clientY: y })
+          const list = type === 'touchend' ? [] : [touch]
+          el.dispatchEvent(
+            new TouchEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              touches: list,
+              changedTouches: [touch],
+            }),
+          )
+        }
+        dispatch('touchstart', sy)
+        for (let i = 1; i <= 6; i++) {
+          await new Promise((r) => requestAnimationFrame(r))
+          dispatch('touchmove', sy + ((ey - sy) * i) / 6)
+        }
+        await new Promise((r) => requestAnimationFrame(r))
+        dispatch('touchend', ey)
+      },
+      { x, startY, endY },
+    )
+  }
+
+  await expect(advisor).toBeHidden()
+  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+
+  await page.getByRole('button', { name: 'Help me choose' }).click()
+  await expect(advisor).toBeVisible()
+})
+
 test('saves a vial, logs a draw and tracks the balance', async ({ page }) => {
   await openCalculator(page, 'semaglutide')
   // Semaglutide defaults: 5 mg vial, 3 mL water, 0.25 mg dose.

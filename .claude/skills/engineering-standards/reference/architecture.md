@@ -30,7 +30,7 @@ src/
                  confirm
   composables/   useCalculator, useDiluentAdvisor, useBodyMetrics, useCameraAccess,
                  useChartColors, useDoseBands, useDueItems, useInstallPrompt, useStoragePersistence, useNow,
-                 useEntries, usePaging, usePhotoPins, useReminderSync, useScheduledDays, useVialAge, useHideOnScroll, useReportExport,
+                 useEntries, usePaging, usePhotoPins, useReminderSync, useScheduledDays, useVialAge, useHideOnScroll, useSheetSwipe, useReportExport,
                  useHealthAutoSync, useWeightSummary
   services/      time.ts (the only clock and date formatter), locale.ts (device region and
                  measurement system), fileTransfer.ts (share/download),

@@ -149,6 +149,111 @@ test('logs a weight offline and keeps it in the timeline after reload', async ({
   await context.setOffline(false)
 })
 
+async function swipeDownOn(page: Page, locator: ReturnType<Page['locator']>, browserName: string) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Target element has no bounding box')
+  const x = box.x + box.width / 2
+  const startY = box.y + box.height / 2
+  const endY = startY + 140
+
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      points: { x: number; y: number }[],
+      timestamp: number,
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points, timestamp })
+    let t = Date.now() / 1000
+    await touch('touchStart', [{ x, y: startY }], t)
+    for (let i = 1; i <= 6; i++) {
+      t += 0.016
+      await touch('touchMove', [{ x, y: startY + ((endY - startY) * i) / 6 }], t)
+    }
+    await touch('touchEnd', [], t + 0.016)
+    await cdp.detach()
+    return
+  }
+
+  await locator.evaluate(
+    async (el, { x: cx, startY: sy, endY: ey }) => {
+      const dispatch = (type: 'touchstart' | 'touchmove' | 'touchend', y: number) => {
+        const touch = new Touch({ identifier: 1, target: el, clientX: cx, clientY: y })
+        const list = type === 'touchend' ? [] : [touch]
+        el.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: list,
+            changedTouches: [touch],
+          }),
+        )
+      }
+      dispatch('touchstart', sy)
+      for (let i = 1; i <= 6; i++) {
+        await new Promise((r) => requestAnimationFrame(r))
+        dispatch('touchmove', sy + ((ey - sy) * i) / 6)
+      }
+      await new Promise((r) => requestAnimationFrame(r))
+      dispatch('touchend', ey)
+    },
+    { x, startY, endY },
+  )
+}
+
+async function settleSheet(sheet: ReturnType<Page['getByRole']>) {
+  const card = sheet.locator('.v-card')
+  await expect(card).toBeVisible()
+  let lastY: number | undefined
+  await expect
+    .poll(async () => {
+      const box = await card.boundingBox()
+      if (!box) return false
+      const settled = lastY !== undefined && Math.abs(box.y - lastY) < 0.5
+      lastY = box.y
+      return settled
+    })
+    .toBe(true)
+}
+
+test('dismisses the Log sheet by swiping down inside it or tapping outside', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('./')
+  await acceptDisclaimer(page)
+
+  // Swipe down starting directly on a row button: closes the sheet without activating the row.
+  let sheet = await openLogSheet(page)
+  await settleSheet(sheet)
+  await swipeDownOn(page, sheet.getByRole('button', { name: 'Weight', exact: true }), browserName)
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // Desktop pointer drag from the sheet header also dismisses.
+  sheet = await openLogSheet(page)
+  await settleSheet(sheet)
+  const cardBox = await sheet.locator('.v-card').boundingBox()
+  if (!cardBox) throw new Error('Sheet card has no box')
+  const mx = cardBox.x + cardBox.width / 2
+  const my = cardBox.y + 24
+  await page.mouse.move(mx, my)
+  await page.mouse.down()
+  await page.mouse.move(mx, my + 140, { steps: 6 })
+  await page.mouse.up()
+  await expect(sheet).toBeHidden()
+
+  // Pressing outside on the scrim still dismisses, and normal taps still open dialogs.
+  sheet = await openLogSheet(page)
+  await settleSheet(sheet)
+  await page.locator('.v-bottom-sheet .v-overlay__scrim').click({ position: { x: 20, y: 20 } })
+  await expect(sheet).toBeHidden()
+
+  sheet = await openLogSheet(page)
+  await settleSheet(sheet)
+  await sheet.getByRole('button', { name: 'Weight', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Weigh-in' })).toBeVisible()
+})
+
 test('centers the Log button on the desktop rail with the navigation items', async ({
   page,
 }, testInfo) => {
