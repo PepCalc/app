@@ -13,7 +13,9 @@ CI (`.github/workflows/ci.yml`) runs the full gate on pull requests. Deployment
 (`.github/workflows/deploy.yml`) runs `npm run check` and publishes `dist/` to GitHub Pages on
 every push to `main`. `.github/workflows/android.yml` builds a debug APK from
 `npm run build:android` (Capacitor, base `/`, no service worker, `__NATIVE__` true) and fails
-if the merged manifest requests a network permission. `.github/workflows/ios.yml` builds the iOS
+if the merged manifest requests a network permission. On ARM64 Linux dev boxes (where Android SDK
+build tools are unavailable), native APK builds run in CI or through the workspace's remote Android
+build runner (see the workspace `CLAUDE.md`). `.github/workflows/ios.yml` builds the iOS
 app (`npm run build:ios`, `__PLATFORM__` "ios") for the simulator, unsigned, and fails if
 `Info.plist` relaxes App Transport Security; on a `v*` tag it uploads a signed build to App Store
 Connect. `.github/workflows/release.yml` builds the signed Android bundle and APK on a `v*` tag.
