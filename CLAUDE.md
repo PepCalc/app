@@ -11,17 +11,17 @@ repository, which shares this origin.
 
 All commands run on the Node version in `.nvmrc` (`nvm use`); never system Node.
 
-| Command                  | Purpose                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `make install`           | `npm ci`                                                                                         |
-| `make dev`               | Vite dev server (no service worker in dev)                                                       |
-| `make check`             | Fast gate: lint, format, typecheck, token and contrast checks, markdown, knip, unit tests, build |
-| `make check-all`         | Full gate before declaring done: adds Playwright e2e (offline, PWA) and `npm audit`              |
-| `make preview`           | Serve the production build at `http://localhost:4173/app/`                                       |
+| Command                  | Purpose                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make install`           | `npm ci`                                                                                                                                                 |
+| `make dev`               | Vite dev server (no service worker in dev)                                                                                                               |
+| `make check`             | Fast gate: lint, format, typecheck, token and contrast checks, markdown, knip, unit tests, build                                                         |
+| `make check-all`         | Full gate before declaring done: adds Playwright e2e (offline, PWA) and `npm audit`                                                                      |
+| `make preview`           | Serve the production build at `http://localhost:4173/app/`                                                                                               |
 | `make android`           | Build the Capacitor bundle (`dist-android/`) and sync it into `android/`; native APK builds run in CI (`android.yml`) or on an x86_64 Android build host |
-| `make ios`               | Build the iOS bundle (`dist-ios/`) and sync it into `ios/`; the app builds in CI, not locally    |
-| `make store-screenshots` | Retake the F-Droid and Play phone, tablet and Chromebook screenshots in `fastlane/metadata`      |
-| `make brand-images`      | Redraw the site link preview and store feature graphic from `scripts/brand-images.mjs`           |
+| `make ios`               | Build the iOS bundle (`dist-ios/`) and sync it into `ios/`; the app builds in CI, not locally                                                            |
+| `make store-screenshots` | Retake the F-Droid and Play phone, tablet and Chromebook screenshots in `fastlane/metadata`                                                              |
+| `make brand-images`      | Redraw the site link preview and store feature graphic from `scripts/brand-images.mjs`                                                                   |
 
 ## Skills and rules
 
