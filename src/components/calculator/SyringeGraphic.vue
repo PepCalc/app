@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { SolutionColor } from '@/domain/catalog'
+import { useSyringeScrub } from '@/composables/useSyringeScrub'
 import { readSyringe, syringeTicks, toScale, type SyringeSpec } from '@/domain/syringe'
 import { roundTo } from '@/domain/units'
+import SyringeLoupe from '@/components/common/SyringeLoupe.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -14,12 +16,23 @@ const props = withDefaults(
      * store policies on medical syringe imagery allow (see `realisticSyringe` in settings).
      */
     realistic?: boolean
+    /** Press and drag the barrel, or use arrow keys, to set the draw. */
+    adjustable?: boolean
+    /** The dose the draw holds, shown in the magnifier while dragging. */
+    detail?: string
+    /** Draw only a close-up window centred on this drawing x: the magnifier's view. */
+    lensAt?: number
   }>(),
   {
     solutionColor: 'clear',
     realistic: false,
+    adjustable: false,
+    detail: undefined,
+    lensAt: undefined,
   },
 )
+
+const emit = defineEmits<{ 'update:volumeMl': [volumeMl: number] }>()
 
 // Drawing geometry in viewBox units; the SVG scales to its container width.
 const VIEW_W = 640
@@ -68,12 +81,32 @@ function glideTo(target: number, durationMs = UPDATE_MS) {
 }
 
 onMounted(() => {
+  if (props.lensAt !== undefined) return
   // First appearance draws up from empty, like filling a real syringe.
   shownFraction.value = 0
   glideTo(fillFraction.value, MOUNT_MS)
 })
-watch(fillFraction, (target) => glideTo(target, UPDATE_MS))
+watch(fillFraction, (target) => {
+  // Under a finger the plunger and the lens follow at once; a glide would lag behind.
+  if (!scrub.state.active && props.lensAt === undefined) return glideTo(target, UPDATE_MS)
+  cancelAnimationFrame(frame)
+  shownFraction.value = target
+})
 onBeforeUnmount(() => cancelAnimationFrame(frame))
+
+// Drag snaps to the barrel's own marks.
+const svg = ref<SVGSVGElement | null>(null)
+const scrub = useSyringeScrub(
+  svg,
+  () => ({
+    emptyX: BARREL_X,
+    fullX: BARREL_X + BARREL_W,
+    steps: Math.round(props.syringe.capacityMl / props.syringe.tickMl),
+    bigStep: props.syringe.labelEveryTicks,
+  }),
+  () => fillFraction.value,
+  (f) => emit('update:volumeMl', roundTo(f * props.syringe.capacityMl, 9)),
+)
 
 const fillX = computed(() => BARREL_X + BARREL_W * shownFraction.value)
 const liquidW = computed(() => Math.max(0, fillX.value - BARREL_X - 1))
@@ -130,6 +163,26 @@ const flagX = computed(() => {
   return Math.min(Math.max(fillX.value, BARREL_X + half - 12), BARREL_X + BARREL_W - half + 12)
 })
 
+// The lens shows a square of the drawing from the barrel's top marks to its numbers.
+const LENS_SPAN = 120
+const LENS_CY = BARREL_Y + 40
+const viewBox = computed(() =>
+  props.lensAt === undefined
+    ? `0 0 ${VIEW_W} ${VIEW_H}`
+    : `${props.lensAt - LENS_SPAN / 2} ${LENS_CY - LENS_SPAN / 2} ${LENS_SPAN} ${LENS_SPAN}`,
+)
+const fullScale = computed(() => toScale(props.syringe.capacityMl, props.syringe))
+
+const sliderAttrs = computed(() => ({
+  role: 'slider',
+  tabindex: 0,
+  'aria-valuemin': roundTo(toScale(props.syringe.tickMl, props.syringe), 3),
+  'aria-valuemax': roundTo(fullScale.value, 3),
+  'aria-valuenow': roundTo(reading.value.scaleValue, 2),
+  'aria-valuetext': readingText.value,
+  'data-no-sheet-swipe': '',
+}))
+
 const ariaLabel = computed(() => {
   const r = reading.value
   const capacity = roundTo(toScale(props.syringe.capacityMl, props.syringe), 3)
@@ -147,15 +200,19 @@ const ariaLabel = computed(() => {
         'syringe--over': !reading.fits,
         'syringe--reduced': reduceMotion,
         'syringe--simple': !realistic,
+        'syringe--adjustable': adjustable,
+        'syringe--lens': lensAt !== undefined,
       },
     ]"
     :data-solution="solutionColor"
   >
     <svg
-      :viewBox="`0 0 ${VIEW_W} ${VIEW_H}`"
-      role="img"
+      ref="svg"
+      :viewBox="viewBox"
       :aria-label="ariaLabel"
       preserveAspectRatio="xMidYMid meet"
+      v-bind="adjustable ? sliderAttrs : { role: 'img' }"
+      v-on="adjustable ? scrub.listeners : {}"
     >
       <defs>
         <linearGradient :id="barrelId" x1="0" y1="0" x2="0" y2="1">
@@ -449,19 +506,37 @@ const ariaLabel = computed(() => {
         class="syringe__pointer"
         :points="`${fillX - 5},${BARREL_Y - 12} ${fillX + 5},${BARREL_Y - 12} ${fillX},${BARREL_Y - 5}`"
       />
-      <rect
-        class="syringe__pill"
-        :x="flagX - flagPillW / 2"
-        y="4"
-        :width="flagPillW"
-        height="27"
-        rx="13.5"
-      />
-      <text class="syringe__reading" :x="flagX" y="22.5" text-anchor="middle">
-        {{ flagLabel }}
-      </text>
+      <template v-if="lensAt === undefined">
+        <rect
+          class="syringe__pill"
+          :x="flagX - flagPillW / 2"
+          y="4"
+          :width="flagPillW"
+          height="27"
+          rx="13.5"
+        />
+        <text class="syringe__reading" :x="flagX" y="22.5" text-anchor="middle">
+          {{ flagLabel }}
+        </text>
+      </template>
     </svg>
-    <figcaption class="pc-faint">{{ syringe.label }}</figcaption>
+    <figcaption v-if="lensAt === undefined" class="pc-faint">
+      {{ syringe.label }}<template v-if="adjustable"> · Drag to adjust</template>
+    </figcaption>
+    <SyringeLoupe
+      v-if="scrub.state.anchor"
+      :anchor="scrub.state.anchor"
+      :reading="readingText"
+      :detail="detail"
+    >
+      <SyringeGraphic
+        :syringe="syringe"
+        :volume-ml="volumeMl"
+        :solution-color="solutionColor"
+        :realistic="realistic"
+        :lens-at="fillX"
+      />
+    </SyringeLoupe>
   </figure>
 </template>
 
@@ -486,6 +561,27 @@ const ariaLabel = computed(() => {
   width: 100%;
   height: auto;
   max-height: 180px;
+}
+
+.syringe--lens,
+.syringe--lens svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.syringe--adjustable svg {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 12px;
+  outline: none;
+}
+
+.syringe--adjustable svg:focus-visible {
+  box-shadow: var(--pc-shadow-focus);
 }
 
 .syringe figcaption {

@@ -15,7 +15,7 @@ import {
   splitBlendDose,
   type BlendComponent,
 } from '@/domain/blend'
-import { InvalidInputError, planDraw, type DrawPlan } from '@/domain/reconstitution'
+import { doseForVolume, InvalidInputError, planDraw, type DrawPlan } from '@/domain/reconstitution'
 import {
   readSyringe,
   scaleLabel,
@@ -302,6 +302,20 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     return best && best.tickMl < syringe.value.tickMl ? best : null
   })
 
+  /**
+   * Set the dose from a draw read off the syringe: the reverse calculator. A blend dosed by one
+   * ingredient gets that ingredient's share of the drawn amount.
+   */
+  function setDrawMl(ml: number) {
+    const p = plan.value
+    if (!p || !(ml > 0)) return
+    const comp = doseComponent.value
+    const total = blendTotalMg(state.components)
+    const share = comp && state.vialUnit !== 'iu' && total > 0 ? comp.amountMg / total : 1
+    if (!(share > 0)) return
+    state.doseValue = doseForVolume(ml, p.concentration, state.doseUnit, share)
+  }
+
   const componentDoses = computed(() =>
     isBlend.value && dose.value && state.vialUnit !== 'iu'
       ? splitBlendDose(dose.value, state.components, 'mcg')
@@ -377,6 +391,6 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     betterSyringe,
     componentDoses,
     warnings,
-    actions: { selectPeptide, selectCustom, selectCustomBlend, setDoseBy, setDoseUnit },
+    actions: { selectPeptide, selectCustom, selectCustomBlend, setDoseBy, setDoseUnit, setDrawMl },
   }
 }

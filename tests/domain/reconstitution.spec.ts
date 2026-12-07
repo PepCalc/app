@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   concentrationOf,
+  doseForVolume,
   drawVolumeMl,
   formatConcentration,
   planDraw,
@@ -93,5 +94,48 @@ describe('formatQuantity', () => {
   it('rounds IU to two decimals, keeping quarter units', () => {
     expect(formatQuantity({ value: 0.25, unit: 'iu' })).toBe('0.25 IU')
     expect(formatQuantity({ value: 10 / 3, unit: 'iu' })).toBe('3.33 IU')
+  })
+})
+
+describe('doseForVolume', () => {
+  it('turns a draw back into the dose it holds, in the unit asked for', () => {
+    const c = concentrationOf({ value: 5, unit: 'mg' }, 2)
+    expect(doseForVolume(0.1, c, 'mg')).toBe(0.25)
+    expect(doseForVolume(0.1, c, 'mcg')).toBe(250)
+    expect(doseForVolume(0.3, c, 'mg')).toBe(0.75)
+    expect(doseForVolume(0.1, { perMl: 1000, unit: 'iu' }, 'iu')).toBe(100)
+    expect(() => doseForVolume(0, c, 'mg')).toThrow(InvalidInputError)
+  })
+
+  it('uses the fewest decimals that still read back on the draw', () => {
+    const c = concentrationOf({ value: 5, unit: 'mg' }, 3)
+    expect(doseForVolume(0.1, c, 'mcg')).toBe(166.7)
+    const small = concentrationOf({ value: 1, unit: 'mg' }, 3)
+    expect(doseForVolume(0.37, small, 'mg')).toBe(0.12333)
+    expect(drawVolumeMl({ value: 0.12333, unit: 'mg' }, small) * 100).toBeCloseTo(37, 2)
+  })
+
+  it('rounds one ingredient of a blend the same way', () => {
+    // 50 mg of 70 mg in 3 mL: 0.37 mL holds 8.633 mg, 6.1667 mg of it this ingredient.
+    const c = concentrationOf({ value: 70, unit: 'mg' }, 3)
+    const share = 50 / 70
+    expect(doseForVolume(0.37, c, 'mg', share)).toBe(6.167)
+    expect(doseForVolume(0.1, c, 'mcg', share)).toBe(1666.7)
+    expect(() => doseForVolume(0.1, c, 'mg', 0)).toThrow(InvalidInputError)
+  })
+
+  it('reads back on the same mark it was set from', () => {
+    for (const [vial, water] of [
+      [5, 2],
+      [10, 3],
+      [2, 1.5],
+      [15, 2.5],
+    ] as const) {
+      const c = concentrationOf({ value: vial, unit: 'mg' }, water)
+      for (let units = 1; units <= 100; units++) {
+        const dose = doseForVolume(units / 100, c, 'mcg')
+        expect(roundTo(drawVolumeMl({ value: dose, unit: 'mcg' }, c) * 100, 2)).toBe(units)
+      }
+    }
   })
 })

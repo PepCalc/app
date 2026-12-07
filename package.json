@@ -1,8 +1,8 @@
 {
   "name": "pepcalc",
   "private": true,
-  "version": "0.3.7",
-  "versionCode": 307,
+  "version": "0.3.8",
+  "versionCode": 308,
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Offline, private peptide reconstitution and draw calculator (installable PWA).",
@@ -89,8 +89,9 @@
   },
   "overrides": {
     "deepmerge": "$deepmerge",
-    "glob": "14.0.3",
-    "minimatch": "11.0.3",
+    "glob": "14.0.8",
+    "minimatch": "11.0.11",
+    "tar": "8.1.5",
     "xcode": {
       "uuid": "11.1.1"
     }

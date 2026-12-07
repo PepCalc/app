@@ -34,6 +34,35 @@ export function drawVolumeMl(dose: Quantity, concentration: Concentration): numb
   return doseInVialUnit.value / concentration.perMl
 }
 
+/**
+ * The dose in `unit` that a draw of `volumeMl` holds: the reverse of `drawVolumeMl`. Rounded to
+ * the fewest decimals that still read back on the draw to two decimals of a unit: 166.7 mcg, not
+ * 166.666667, and a preset's own value when the draw sits on it.
+ *
+ * `share` is the part of the vial's contents being dosed: one ingredient's fraction of a blend,
+ * or 1 for the whole vial.
+ */
+export function doseForVolume(
+  volumeMl: number,
+  concentration: Concentration,
+  unit: AmountUnit,
+  share = 1,
+): number {
+  requirePositive(volumeMl, 'Draw')
+  requirePositive(concentration.perMl, 'Concentration')
+  requirePositive(share, 'Share')
+  const inVialUnit = { value: volumeMl * concentration.perMl, unit: concentration.unit }
+  const exact = convert(inVialUnit, unit).value * share
+  const readBack = (value: number) => drawVolumeMl({ value: value / share, unit }, concentration)
+  for (let decimals = AMOUNT_DECIMALS[unit]; decimals < 6; decimals++) {
+    const value = roundTo(exact, decimals)
+    if (value > 0 && Math.abs(readBack(value) - volumeMl) < 4.5e-5) {
+      return value
+    }
+  }
+  return roundTo(exact, 6)
+}
+
 export interface DrawPlan {
   concentration: Concentration
   volumeMl: number

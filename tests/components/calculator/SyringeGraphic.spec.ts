@@ -81,4 +81,24 @@ describe('SyringeGraphic', () => {
       high.find('.syringe__thumb').attributes('x'),
     )
   })
+
+  it('is a picture unless adjustable', () => {
+    const wrapper = mountWithVuetify(SyringeGraphic, {
+      props: { syringe: findSyringe('u100-1ml'), volumeMl: 0.1 },
+    })
+    expect(wrapper.find('svg').attributes('role')).toBe('img')
+    expect(wrapper.find('svg').attributes('tabindex')).toBeUndefined()
+  })
+
+  it('moves the draw one mark per arrow key and one numbered mark per page key', async () => {
+    const wrapper = mountWithVuetify(SyringeGraphic, {
+      props: { syringe: findSyringe('u100-0.3ml'), volumeMl: 0.1, adjustable: true },
+    })
+    const svg = wrapper.find('svg')
+    expect(svg.attributes('role')).toBe('slider')
+    expect(svg.attributes('aria-valuetext')).toBe('10 units')
+    await svg.trigger('keydown', { key: 'ArrowRight' })
+    await svg.trigger('keydown', { key: 'PageDown' })
+    expect(wrapper.emitted('update:volumeMl')).toEqual([[0.11], [0.05]])
+  })
 })

@@ -500,6 +500,7 @@ function useVial(id: string) {
           :dose="calc.dose.value"
           :solution-color="calc.solutionColor.value"
           @share="sharing = true"
+          @draw="calc.actions.setDrawMl"
         />
         <v-card v-else variant="tonal">
           <v-card-text class="pc-muted">

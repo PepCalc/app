@@ -150,4 +150,27 @@ describe('useCalculator', () => {
     const luer = useCalculator({ ...input, syringeId: 'luer-3ml' })
     expect(luer.betterSyringe.value?.id).toBe('luer-1ml')
   })
+
+  it('sets the dose from a draw, the reverse of the calculator', () => {
+    const calc = useCalculator({ peptideId: 'semaglutide' })
+    calc.actions.setDrawMl(0.3)
+    expect(calc.state.doseValue).toBe(0.5)
+    expect(calc.reading.value?.scaleValue).toBeCloseTo(30, 9)
+    calc.actions.setDoseUnit('mcg')
+    calc.actions.setDrawMl(0.1)
+    expect(calc.state.doseValue).toBe(166.7)
+    expect(calc.reading.value?.scaleValue).toBeCloseTo(10, 2)
+  })
+
+  it('gives a blend dosed by one ingredient its share of the draw', () => {
+    const calc = useCalculator({ peptideId: 'glow' })
+    calc.actions.setDoseBy(1)
+    calc.actions.setDrawMl(0.075)
+    expect(calc.state.doseValue).toBe(250)
+    expect(calc.reading.value?.scaleValue).toBeCloseTo(7.5, 6)
+    calc.actions.setDoseBy(0)
+    calc.actions.setDrawMl(0.37)
+    expect(calc.state.doseValue).toBe(6.167)
+    expect(calc.reading.value?.scaleValue).toBeCloseTo(37, 2)
+  })
 })

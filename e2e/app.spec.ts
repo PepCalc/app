@@ -22,7 +22,7 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
 }) => {
   await openCalculator(page)
   // Default peptide is Tirzepatide: clear liquid, 10 mg in 3 mL, 2.5 mg = 75 units.
-  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('75')
   await expect(page.locator('figure.syringe')).toHaveAttribute('data-solution', 'clear')
 
   await page.locator('.v-select').first().click()
@@ -43,14 +43,14 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
   // Picking GLOW immediately draws a blue syringe using GHK-Cu's sourced presets and supports switching Dose by.
   await page.getByRole('option', { name: /GLOW/ }).click()
   await expect(page.locator('figure.syringe')).toHaveAttribute('data-solution', 'blue')
-  await expect(page.getByTestId('draw-headline')).toHaveText('6')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('6')
   await expect(page.getByText('1000 mcg')).toBeVisible()
   await page
     .getByRole('group', { name: 'Dose by' })
     .getByRole('button', { name: 'BPC-157' })
     .click()
   await choose(page, 'BPC-157 dose', '250 mcg')
-  await expect(page.getByTestId('draw-headline')).toHaveText('7.5')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('7.5')
 
   // Picking Eloralintide from More / Custom loads its trial doses and clear liquid.
   await pickFromMore(page, 'Eloralintide')
@@ -58,7 +58,7 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
   await choose(page, 'Peptide in vial', '10 mg')
   await choose(page, 'Bacteriostatic water added', '2 mL')
   await choose(page, 'Dose', '3 mg')
-  await expect(page.getByTestId('draw-headline')).toHaveText('60')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('60')
 
   // Creating a custom blend containing GHK-Cu immediately draws a blue syringe and splits component doses.
   await page.locator('.v-select').first().click()
@@ -74,7 +74,7 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Total: 60 mg')).toBeVisible()
   await expect(page.locator('figure.syringe')).toHaveAttribute('data-solution', 'blue')
-  await expect(page.getByTestId('draw-headline')).toHaveText('10')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('10')
   await page
     .getByRole('group', { name: 'Dose by' })
     .getByRole('button', { name: 'Total blend' })
@@ -96,7 +96,7 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Enter a dose to see how much to draw.')).toBeVisible()
   await page.locator('#dose').fill('2')
-  await expect(page.getByTestId('draw-headline')).toHaveText('30')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
 })
 
 test('calculates the standard check: 5 mg in 2 mL, 250 mcg is 10 units', async ({ page }) => {
@@ -106,7 +106,7 @@ test('calculates the standard check: 5 mg in 2 mL, 250 mcg is 10 units', async (
   await choose(page, 'Peptide in vial', '5 mg')
   await choose(page, 'Bacteriostatic water added', '2 mL')
   await choose(page, 'Dose', '250 mcg')
-  await expect(page.getByTestId('draw-headline')).toHaveText('10')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('10')
   await expect(
     page.locator('.draw-result').getByText('0.1 mL', { exact: true }).first(),
   ).toBeVisible()
@@ -129,13 +129,13 @@ test('the mixing advisor dilutes GHK-Cu and fills in the water', async ({ page }
   await expect(page.getByTestId('advisor-water')).toHaveText('10')
   await page.getByRole('button', { name: 'Use 10 mL' }).click()
 
-  await expect(page.getByTestId('draw-headline')).toHaveText('20')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('20')
   await expect(page.getByText(/is stronger than/)).toBeHidden()
 })
 
 test('dismisses the mixing advisor by swiping down inside it', async ({ page, browserName }) => {
   await openCalculator(page)
-  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('75')
 
   await page.getByRole('button', { name: 'Help me choose' }).click()
   const advisor = page.getByRole('dialog', { name: 'How much water to add' })
@@ -202,7 +202,7 @@ test('dismisses the mixing advisor by swiping down inside it', async ({ page, br
   }
 
   await expect(advisor).toBeHidden()
-  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('75')
 
   await page.getByRole('button', { name: 'Help me choose' }).click()
   await expect(advisor).toBeVisible()
@@ -211,15 +211,15 @@ test('dismisses the mixing advisor by swiping down inside it', async ({ page, br
 test('saves a vial, logs a draw and tracks the balance', async ({ page }) => {
   await openCalculator(page, 'semaglutide')
   // Semaglutide defaults: 5 mg vial, 3 mL water, 0.25 mg dose.
-  await expect(page.getByTestId('draw-headline')).toHaveText('15')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
   await expect(page.getByText('From your shelf')).toBeVisible()
   // A dose other than the vial's typical one: logging must not reset it.
   await choose(page, 'Dose', '0.5 mg')
-  await expect(page.getByTestId('draw-headline')).toHaveText('30')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
   await page.getByRole('button', { name: 'Log this draw now' }).click()
   await expect(page.getByText(/Logged 0.5 mg of Semaglutide/)).toBeVisible()
-  await expect(page.getByTestId('draw-headline')).toHaveText('30')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
 
   await page.getByRole('link', { name: 'Open vial' }).click()
   await expect(page.getByText('4.5', { exact: false }).first()).toBeVisible()
@@ -233,14 +233,14 @@ test('saves a vial, logs a draw and tracks the balance', async ({ page }) => {
   await expect(dialog.getByText('Last drawn: 0.5 mg, today.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('main').getByRole('link', { name: 'Calculator' }).click()
-  await expect(page.getByTestId('draw-headline')).toHaveText('30')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
 })
 
 test('numbers twin vials, ages them, and pages the draw history', async ({ page }) => {
   await openCalculator(page, 'semaglutide')
   for (let i = 0; i < 2; i++) {
     await page.goto('./#/calculator?peptide=semaglutide')
-    await expect(page.getByTestId('draw-headline')).toHaveText('15')
+    await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
     await page.getByRole('button', { name: 'Save vial to shelf' }).click()
     await expect(page.getByText('From your shelf')).toBeVisible()
   }
@@ -277,7 +277,7 @@ test('sets a protocol, counts down to the next dose, and filters draws by peptid
   await page.getByRole('button', { name: 'Log this draw now' }).click()
   await expect(page.getByText(/Logged 0.25 mg of Semaglutide/)).toBeVisible()
   await page.goto('./#/calculator')
-  await expect(page.getByTestId('draw-headline')).toHaveText('15')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
   await page.locator('.v-select').first().click()
   await page.getByRole('option', { name: /BPC-157/ }).click()
   await choose(page, 'Peptide in vial', '5 mg')
@@ -324,7 +324,7 @@ test('projects levels while setting a protocol, then draws them on its page', as
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
   await expect(page.getByText('From your shelf')).toBeVisible()
   await page.goto('./#/calculator')
-  await expect(page.getByTestId('draw-headline')).toHaveText('15')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
   await page.locator('.v-select').first().click()
   await page.getByRole('option', { name: /BPC-157/ }).click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
@@ -378,7 +378,7 @@ test('calculates a draw from a protocol, then switches vial', async ({ page }) =
 
   // A second vial of the same peptide, used most recently, with less water.
   await page.goto('./#/calculator?peptide=semaglutide')
-  await expect(page.getByTestId('draw-headline')).toHaveText('15')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
   await choose(page, 'Bacteriostatic water added', '2 mL')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
   await expect(page.getByText('From your shelf')).toBeVisible()
@@ -400,12 +400,12 @@ test('calculates a draw from a protocol, then switches vial', async ({ page }) =
   await page.getByRole('link', { name: 'Calculate', exact: true }).click()
   await expect(page.getByText('From your shelf')).toBeVisible()
   await expect(page.getByText('5 mg in 2 mL')).toBeVisible()
-  await expect(page.getByTestId('draw-headline')).toHaveText('10')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('10')
 
   await page.getByRole('button', { name: 'Use a different vial' }).click()
   await page.getByRole('listitem').filter({ hasText: '5 mg in 3 mL' }).click()
   await expect(page.getByText('5 mg in 3 mL')).toBeVisible()
-  await expect(page.getByTestId('draw-headline')).toHaveText('15')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
 })
 
 test('overlays the levels of several peptides on one chart', async ({ page }) => {
@@ -543,7 +543,7 @@ test('works offline after the first visit, including stored data', async ({
 
   // The calculator chunk (with the chart library) must also come from the precache.
   await page.goto('./#/calculator')
-  await expect(page.getByTestId('draw-headline')).toHaveText('75')
+  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('75')
   await context.setOffline(false)
 })
 
@@ -836,4 +836,93 @@ test('exports draws and estimated levels as a PDF, offline', async ({
   expect(text).toContain('(Semaglutide)')
   await expect(page.getByRole('dialog')).toBeHidden()
   await context.setOffline(false)
+})
+
+test('sets the dose from the draw: typed, dragged on the barrel, or by key', async ({ page }) => {
+  await openCalculator(page)
+  // Tirzepatide 10 mg in 3 mL: 2.5 mg = 75 units on a 1 mL U-100 syringe.
+  const headline = page.getByTestId('draw-headline')
+  const result = page.locator('.draw-result')
+
+  await headline.getByRole('button', { name: 'Draw: 75 units. Edit' }).click()
+  await headline.getByRole('textbox', { name: 'Draw in units' }).fill('30')
+  await page.keyboard.press('Enter')
+  await expect(headline.locator('.pc-edit-num__value')).toHaveText('30')
+  await expect(result).toContainText('0.3 mL for 1 mg')
+
+  // Drag on the barrel: the magnifier shows the mark under the pointer and the dose it holds.
+  const slider = page.getByRole('slider')
+  const at = (units: number) =>
+    slider.evaluate((svg, u) => {
+      const m = (svg as SVGSVGElement).getScreenCTM()!
+      const p = new DOMPoint(88 + 452 * (u / 100), 70).matrixTransform(m)
+      return { x: p.x, y: p.y }
+    }, units)
+  await slider.scrollIntoViewIfNeeded()
+  const top = (await slider.boundingBox())!.y
+  const start = await at(60)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  const loupe = page.locator('.pc-loupe')
+  await expect(loupe).toContainText('60 units')
+  await expect(loupe).toContainText('2 mg')
+  const end = await at(42)
+  await page.mouse.move(end.x, end.y, { steps: 6 })
+  await expect(loupe).toContainText('42 units')
+  await page.mouse.up()
+  await expect(loupe).toBeHidden()
+  await expect(headline.locator('.pc-edit-num__value')).toHaveText('42')
+  await expect(result).toContainText('0.42 mL for 1.4 mg')
+  expect(Math.abs((await slider.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(headline.locator('.pc-edit-num__value')).toHaveText('43')
+})
+
+test('drags the draw by touch without moving the syringe, and leaves vertical swipes to the page', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Touch input goes through the Chrome DevTools Protocol')
+  await openCalculator(page)
+  // Starts on the 2.5 mg preset; leaving it shows the custom dose field above the result.
+  const value = page.getByTestId('draw-headline').locator('.pc-edit-num__value')
+  await expect(value).toHaveText('75')
+  const slider = page.getByRole('slider')
+  await slider.scrollIntoViewIfNeeded()
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    })
+  const at = (units: number) =>
+    slider.evaluate((svg, u) => {
+      const p = new DOMPoint(88 + 452 * (u / 100), 70).matrixTransform(
+        (svg as SVGSVGElement).getScreenCTM()!,
+      )
+      return { x: p.x, y: p.y }
+    }, units)
+
+  const top = (await slider.boundingBox())!.y
+  const start = await at(60)
+  await touch('touchStart', start.x, start.y)
+  await page.waitForTimeout(200)
+  await expect(page.locator('.pc-loupe')).toContainText('60 units')
+  const end = await at(42)
+  for (let i = 1; i <= 6; i++) {
+    await touch('touchMove', start.x + ((end.x - start.x) * i) / 6, start.y)
+  }
+  await touch('touchEnd')
+  await expect(value).toHaveText('42')
+  expect(Math.abs((await slider.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+
+  // A quick vertical swipe that starts on the barrel scrolls the page and leaves the draw.
+  const from = await at(80)
+  await touch('touchStart', from.x, from.y)
+  for (let i = 1; i <= 8; i++) await touch('touchMove', from.x, from.y - 20 * i)
+  await touch('touchEnd')
+  await expect(page.locator('.pc-loupe')).toBeHidden()
+  await expect(value).toHaveText('42')
 })

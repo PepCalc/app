@@ -9,6 +9,7 @@ import { AMOUNT_DECIMALS, formatQuantity, roundTo, type Quantity } from '@/domai
 import type { CalculatorWarning } from '@/composables/useCalculator'
 import { mdiShareVariantOutline } from '@/plugins/icons'
 import { useSettingsStore } from '@/stores/settings'
+import EditableNumber from '@/components/common/EditableNumber.vue'
 import SyringeGraphic from './SyringeGraphic.vue'
 
 const props = withDefaults(
@@ -27,7 +28,13 @@ const props = withDefaults(
 
 const syringeId = defineModel<string>('syringeId', { required: true })
 const settings = useSettingsStore()
-defineEmits<{ share: [] }>()
+const emit = defineEmits<{ share: []; draw: [volumeMl: number] }>()
+
+/** A draw typed in the syringe's own scale: units on insulin syringes, mL on luer. */
+function drawInScale(value: number) {
+  const perMl = props.reading.syringe.unitsPerMl
+  emit('draw', perMl === null ? value : value / perMl)
+}
 
 const headline = computed(() => scaleParts(props.reading))
 const concentrationText = computed(() => formatConcentration(props.plan.concentration))
@@ -58,12 +65,14 @@ const syringeItems = syringeCatalog.syringes.map((s) => ({ title: s.label, value
         />
       </template>
       <p class="pc-eyebrow">Draw</p>
-      <div class="draw-result__headline">
-        <span class="draw-result__value pc-num" data-testid="draw-headline">{{
-          headline.value
-        }}</span>
-        <span class="draw-result__unit">{{ headline.unit }}</span>
-      </div>
+      <EditableNumber
+        class="draw-result__headline pc-num"
+        data-testid="draw-headline"
+        :value="headline.value"
+        :unit="headline.unit"
+        label="Draw"
+        @commit="drawInScale"
+      />
       <p class="pc-muted pc-num">
         <strong>{{ roundTo(plan.volumeMl, 3) }} mL</strong> for {{ formatQuantity(dose) }} on a
         {{ reading.syringe.label }}
@@ -76,6 +85,9 @@ const syringeItems = syringeCatalog.syringes.map((s) => ({ title: s.label, value
         :volume-ml="plan.volumeMl"
         :solution-color="solutionColor"
         :realistic="settings.realisticSyringe"
+        :detail="formatQuantity(dose)"
+        adjustable
+        @update:volume-ml="$emit('draw', $event)"
       />
 
       <v-alert
@@ -148,13 +160,7 @@ const syringeItems = syringeCatalog.syringes.map((s) => ({ title: s.label, value
 }
 
 .draw-result__headline {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   margin: 4px 0;
-}
-
-.draw-result__value {
   font-family: var(--pc-font);
   font-size: clamp(3rem, 12vw, 4.5rem);
   font-weight: 700;
@@ -162,9 +168,10 @@ const syringeItems = syringeCatalog.syringes.map((s) => ({ title: s.label, value
   letter-spacing: -0.03em;
 }
 
-.draw-result__unit {
+.draw-result__headline :deep(.pc-edit-num__unit) {
   font-size: 1.25rem;
   font-weight: 600;
+  letter-spacing: normal;
 }
 
 .draw-result__facts {
