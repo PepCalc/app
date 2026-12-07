@@ -1,5 +1,6 @@
 import type { AmountUnit } from './units'
 import type { BlendComponent } from './blend'
+import type { DoseRange } from './doseBands'
 import type { PkParameters } from './pk'
 import type { SyringeSpec } from './syringe'
 
@@ -83,6 +84,8 @@ export interface CatalogPeptide {
   vialSizes: PresetList
   diluentMl: { values: number[]; source: SourceRef }
   doses: PresetList | null
+  /** Dose ranges for the trend chart's colours, lowest first, with where they come from. */
+  doseRanges?: { unit: AmountUnit; ranges: DoseRange[]; sources: SourceRef[] }
   /** Blend contents per vial; required when kind is 'blend'. */
   components?: BlendComponent[]
   injectionSite?: InjectionSiteNote

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DOSE_SLOTS,
   doseBands,
   dosePeriodsOverlap,
+  doseSlot,
   LABEL_ALL_MAX,
   labelledShots,
+  rangeKey,
   shotsNear,
   type BandDose,
   type DoseBand,
+  type DoseRange,
 } from '@/domain/doseBands'
 import { valueAt } from '@/domain/photos'
 
@@ -15,18 +17,24 @@ const DAY = 86_400_000
 const HOUR = 3_600_000
 const t = (day: number) => day * DAY
 
+const range = (from: number, to: number): DoseRange => ({ from, to })
+const TIRZ = [range(2.5, 4.9), range(5, 9.9), range(10, 14.9), range(15, 15)]
+const SEMA = [range(0.25, 0.9), range(1, 1.9), range(2, 2.4), range(2.5, 7.2)]
+
 const dose = (
   day: number,
   amount: number,
   key = 'sema',
   label = 'Wegovy',
   unitLabel = 'mg',
+  ranges: readonly DoseRange[] | null = TIRZ,
 ): BandDose => ({
   key,
   label,
   at: t(day),
   amount,
   unitLabel,
+  ranges,
 })
 
 const lineOf = (...days: [number, number][]) => days.map(([day, value]) => ({ at: t(day), value }))
@@ -59,8 +67,8 @@ describe('doseBands', () => {
     const result = doseBands(doses, line)
     expect(result.bands.map((b) => [b.amount, b.slot, b.start, b.end])).toEqual([
       [2.5, 0, t(0), t(14)],
-      [5, 1, t(14), t(28)],
-      [7.5, 2, t(28), t(35)],
+      [5, 3, t(14), t(28)],
+      [7.5, 4, t(28), t(35)],
     ])
     expect(result.shots.map((s) => s.changed)).toEqual([true, false, true, false, true])
   })
@@ -70,14 +78,14 @@ describe('doseBands', () => {
     const doses = [dose(0, 5), dose(7, 7.5), dose(14, 5)]
     const result = doseBands(doses, line)
     expect(result.bands.map((b) => [b.amount, b.slot])).toEqual([
-      [5, 0],
-      [7.5, 1],
-      [5, 0],
+      [5, 3],
+      [7.5, 4],
+      [5, 3],
     ])
     expect(result.legend).toHaveLength(2)
     expect(result.legend.map((l) => [l.amount, l.slot])).toEqual([
-      [5, 0],
-      [7.5, 1],
+      [5, 3],
+      [7.5, 4],
     ])
   })
 
@@ -123,21 +131,32 @@ describe('doseBands', () => {
     expect(result.shots.map((s) => s.changed)).toEqual([true, true, true, true])
   })
 
-  it('9. gives the same amount of two different medicines separate bands and slots', () => {
+  it("9. colours the same amount of two medicines by each one's own ranges", () => {
     const line = lineOf([0, 100], [21, 96])
-    const doses = [dose(0, 5, 'sema', 'Wegovy'), dose(7, 5, 'tirz', 'Zepbound')]
+    const doses = [
+      dose(0, 5, 'sema', 'Wegovy', 'mg', SEMA),
+      dose(7, 5, 'tirz', 'Zepbound', 'mg', TIRZ),
+    ]
     const result = doseBands(doses, line)
     expect(result.bands).toHaveLength(2)
-    expect(result.bands.map((b) => b.slot)).toEqual([0, 1])
+    expect(result.bands.map((b) => b.slot)).toEqual([10, 3])
     expect(result.legend).toHaveLength(2)
   })
 
-  it('10. wraps slot indices modulo DOSE_SLOTS on the ninth distinct strength', () => {
-    const line = lineOf([0, 100], [70, 85])
-    const doses = Array.from({ length: DOSE_SLOTS + 1 }, (_, i) => dose(i * 7, i + 1))
+  it('10. colours a dose by its range and shade, whatever order doses appear in', () => {
+    const line = lineOf([0, 100], [21, 96])
+    const result = doseBands([dose(0, 15), dose(7, 2.5)], line)
+    expect(result.bands.map((b) => [b.amount, b.slot])).toEqual([
+      [15, 10],
+      [2.5, 0],
+    ])
+  })
+
+  it('10b. shades a medicine without ranges across the doses logged', () => {
+    const line = lineOf([0, 100], [28, 96])
+    const doses = [1, 2, 3].map((mg, i) => dose(i * 7, mg, 'med:x', 'Custom', 'mg', null))
     const result = doseBands(doses, line)
-    expect(result.bands).toHaveLength(DOSE_SLOTS + 1)
-    expect(result.bands[DOSE_SLOTS]!.slot).toBe(0)
+    expect(result.bands.map((b) => b.slot)).toEqual([0, 1, 2])
   })
 
   it('11. places a shot at the interpolated line height between two weigh-ins', () => {
@@ -207,5 +226,44 @@ describe('dosePeriodsOverlap', () => {
         dose(35, 5, 'b'),
       ]),
     ).toBe(true)
+  })
+})
+
+describe('doseSlot', () => {
+  it('picks the hue from the range and the shade from the place within it', () => {
+    expect(doseSlot(2.5, TIRZ)).toBe(0)
+    expect(doseSlot(4.9, TIRZ)).toBe(2)
+    expect(doseSlot(5, TIRZ)).toBe(3)
+    expect(doseSlot(7.5, TIRZ)).toBe(4)
+    expect(doseSlot(12.5, TIRZ)).toBe(7)
+  })
+
+  it('gives a dose between two ranges the lower range, at its deepest shade', () => {
+    expect(doseSlot(4.95, TIRZ)).toBe(2)
+  })
+
+  it('clamps doses outside every range to the nearest end', () => {
+    expect(doseSlot(1, TIRZ)).toBe(0)
+    expect(doseSlot(20, SEMA)).toBe(11)
+  })
+
+  it('uses the middle shade for a range of one dose', () => {
+    expect(doseSlot(15, TIRZ)).toBe(10)
+  })
+
+  it('keeps the last hue for ranges beyond the fourth', () => {
+    const five = [range(1, 1), range(2, 2), range(3, 3), range(4, 4), range(5, 6)]
+    expect(doseSlot(6, five)).toBe(11)
+  })
+})
+
+describe('rangeKey', () => {
+  it('writes the first range as up to, the last as and up, and the rest as from to', () => {
+    expect(rangeKey(TIRZ, 'mg')).toEqual([
+      { text: 'Up to 4.9 mg', slot: 1 },
+      { text: '5 to 9.9 mg', slot: 4 },
+      { text: '10 to 14.9 mg', slot: 7 },
+      { text: '15 mg and up', slot: 10 },
+    ])
   })
 })

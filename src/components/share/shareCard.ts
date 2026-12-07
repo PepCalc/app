@@ -9,8 +9,6 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 import markUrl from '@/assets/brand/pepcalc-mark.svg'
 import type { ChartColors } from '@/composables/useChartColors'
-import type { DoseLegendItem } from '@/domain/doseBands'
-import { formatAmount } from '@/domain/units'
 import { drawPin, PIN } from '@/components/charts/photoPins'
 import {
   drawBrandRow,
@@ -48,69 +46,6 @@ export interface ShareCardContent {
   madeAt: string
   /** Progress photos to pin on the chart's first line: `src` is a thumbnail URL. */
   photos?: { at: number; value: number; src: string }[]
-  /** Dose strengths drawn on the trend chart, shown as a legend row below it. */
-  doseLegend?: { items: DoseLegendItem[]; named: boolean }
-}
-
-export interface LegendBox {
-  x: number
-  y: number
-  width: number
-}
-
-/**
- * Measures and optionally draws a dose legend row (swatch then text, wrapping onto a second
- * row at the caption's type size). Returns the height consumed in pixels.
- */
-function layoutDoseLegend(
-  ctx: CanvasRenderingContext2D,
-  legend: readonly DoseLegendItem[],
-  named: boolean,
-  box: LegendBox,
-  colors: ChartColors,
-  draw: boolean,
-): number {
-  if (!legend.length) return 0
-  const rowH = 36
-  const swatchR = 8
-  const swatchGap = 10
-  const itemGap = 28
-  ctx.font = `400 26px ${colors.font}`
-  let x = box.x
-  let y = box.y
-  let rows = 1
-  for (const item of legend) {
-    const amount = formatAmount(item.amount, item.unitLabel)
-    const text = named ? `${item.label} ${amount}` : amount
-    const itemW = swatchR * 2 + swatchGap + ctx.measureText(text).width
-    if (x > box.x && x + itemW > box.x + box.width) {
-      if (rows >= 2) break
-      rows++
-      x = box.x
-      y += rowH
-    }
-    if (draw) {
-      ctx.fillStyle = colors.doses[item.slot] ?? colors.logged
-      ctx.beginPath()
-      ctx.arc(x + swatchR, y + rowH / 2 - 2, swatchR, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = colors.axis
-      ctx.fillText(text, x + swatchR * 2 + swatchGap, y + 26)
-    }
-    x += itemW + itemGap
-  }
-  return rows * rowH
-}
-
-/** Draws the dose legend (swatch then text, wrapping to a second row) inside `box`. */
-export function drawDoseLegend(
-  ctx: CanvasRenderingContext2D,
-  legend: readonly DoseLegendItem[],
-  named: boolean,
-  box: LegendBox,
-  colors: ChartColors,
-): number {
-  return layoutDoseLegend(ctx, legend, named, box, colors, true)
 }
 
 /** Portrait 4:5, the shape messaging apps show without cropping. */
@@ -187,19 +122,7 @@ export async function renderShareCard(
   ctx.lineWidth = 2
   ctx.stroke()
 
-  const legend = content.doseLegend
-  const legendH = legend?.items.length
-    ? layoutDoseLegend(
-        ctx,
-        legend.items,
-        legend.named,
-        { x: PAD, y: 0, width: inner },
-        chartColors,
-        false,
-      )
-    : 0
-  const legendPad = legendH ? legendH + 16 : 0
-  const chartH = panelH - 56 - legendPad
+  const chartH = panelH - 56
 
   if (content.chart) {
     const host = document.createElement('div')
@@ -231,16 +154,6 @@ export async function renderShareCard(
     } finally {
       chart.dispose()
     }
-  }
-
-  if (legend?.items.length) {
-    drawDoseLegend(
-      ctx,
-      legend.items,
-      legend.named,
-      { x: PAD, y: y + 28 + chartH + 16, width: inner },
-      chartColors,
-    )
   }
 
   // Caption.

@@ -1,0 +1,1 @@
+Dose colours on the weight chart now follow each peptide's dose ranges, from labels, trials and community reports. Each range has its own colour. A higher dose in a range is a deeper shade. The legend under the chart is gone. Labels on the line name each dose. Shared images match.

@@ -20,6 +20,9 @@ The catalog is data: adding a peptide needs no code. The step-by-step guide is
    still enter their own values per vial.
 5. Doses: label or trial doses where they exist; otherwise community amounts tagged `community`,
    or `doses: null` when nothing defensible exists (as for the blends).
+   Every peptide with `doses` also has `doseRanges`: up to four ascending ranges (one trend
+   chart hue each) that cover the presets, with sources and a `model` source naming how they were
+   grouped. Range names are never shown; ranges never imply a recommended dose.
 6. Blends: `kind: "blend"`, `vialUnit: "mg"`, `components` in mg per vial, and a vial size equal
    to the component total.
 7. Injection site: `injectionSite` holds a `note` and `sources`; add `maxMgPerMl` (the

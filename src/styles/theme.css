@@ -334,6 +334,22 @@
     background: var(--pc-chart-dose-8);
   }
 
+  .pc-swatch--dose-9 {
+    background: var(--pc-chart-dose-9);
+  }
+
+  .pc-swatch--dose-10 {
+    background: var(--pc-chart-dose-10);
+  }
+
+  .pc-swatch--dose-11 {
+    background: var(--pc-chart-dose-11);
+  }
+
+  .pc-swatch--dose-12 {
+    background: var(--pc-chart-dose-12);
+  }
+
   /* A short list of options (share privacy switches): labels at the buttons' size. */
   .pc-options .v-selection-control .v-label {
     font-size: 0.875rem;

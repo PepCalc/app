@@ -70,12 +70,6 @@ function withExtras(input: BodyChartInput): BodyChartInput {
   return { ...input, doses: doses?.shots.length || doses?.bands.length ? doses : undefined }
 }
 
-function doseLegendOf(input: BodyChartInput): ShareCardContent['doseLegend'] {
-  return input.doses?.legend.length
-    ? { items: input.doses.legend, named: input.doses.named }
-    : undefined
-}
-
 /** `hideValues` defaults to hiding the axis while numbers are off. */
 function card(
   eyebrow: string,
@@ -93,7 +87,6 @@ function card(
     chart: bodyChartOption(input, colors.value, { hideValues }),
     caption,
     madeAt: madeAt(),
-    doseLegend: doseLegendOf(input),
   }
 }
 
@@ -142,7 +135,6 @@ function weightCard(): ShareCardContent | null {
       ` logged in ${appName}.`,
     madeAt: madeAt(),
     photos: pinned,
-    doseLegend: doseLegendOf(input),
   }
 }
 

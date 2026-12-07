@@ -83,6 +83,24 @@ describe('peptides.json', () => {
     }
   })
 
+  it('gives dose ranges in ascending order that cover the dose presets', () => {
+    for (const p of catalog.peptides) {
+      if (!p.doseRanges) continue
+      const { ranges, unit } = p.doseRanges
+      expect(areCompatible(p.vialUnit, unit), p.id).toBe(true)
+      ranges.forEach((r, i) => {
+        expect(r.from, p.id).toBeLessThanOrEqual(r.to)
+        if (i > 0) expect(ranges[i - 1]!.to, p.id).toBeLessThan(r.from)
+      })
+      for (const value of p.doses?.values ?? []) {
+        expect(value, p.id).toBeGreaterThanOrEqual(ranges[0]!.from)
+        expect(value, p.id).toBeLessThanOrEqual(ranges[ranges.length - 1]!.to)
+      }
+    }
+    // Every single peptide with dose presets has ranges.
+    expect(catalog.peptides.filter((p) => p.doses && !p.doseRanges).map((p) => p.id)).toEqual([])
+  })
+
   it('lists the popular peptides in alphabetical order', () => {
     expect(popularPeptides.map((p) => p.name)).toEqual([
       'BPC-157',

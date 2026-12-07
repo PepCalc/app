@@ -494,15 +494,23 @@ test("marks one peptide's doses on the weight line and switches peptide", async 
   await expect(tirzChip).toHaveAttribute('aria-pressed', 'true')
   await expect(semaChip).toHaveAttribute('aria-pressed', 'false')
 
-  const legend = page.getByRole('list', { name: 'Doses' })
-  await expect(legend.getByRole('listitem')).toHaveCount(1)
-  await expect(legend).toContainText('2.5 mg')
+  // Pills on the line name each dose; the notes list the dose ranges behind the colours.
+  const chart = page.getByRole('img', { name: /^Weight / })
+  await expect(chart).toHaveAttribute('aria-label', /2\.5 mg/)
+  await expect(page.getByRole('list', { name: 'Doses' })).toHaveCount(0)
+  const trend = page.locator('.v-card', { has: chart })
+  await trend.getByRole('button', { name: 'More information' }).click()
+  const tirzRanges = page.getByRole('list', { name: 'Tirzepatide dose ranges' })
+  await expect(tirzRanges.getByRole('listitem')).toHaveCount(4)
+  await expect(tirzRanges).toContainText('Up to 4.9 mg')
 
   await semaChip.click()
   await expect(semaChip).toHaveAttribute('aria-pressed', 'true')
-  await expect(legend.getByRole('listitem')).toHaveCount(2)
-  await expect(legend).toContainText('0.25 mg')
-  await expect(legend).toContainText('0.5 mg')
+  await expect(chart).toHaveAttribute('aria-label', /0\.25 mg/)
+  await expect(chart).toHaveAttribute('aria-label', /0\.5 mg/)
+  await expect(page.getByRole('list', { name: 'Semaglutide dose ranges' })).toContainText(
+    'Up to 0.9 mg',
+  )
 
   await page.getByRole('button', { name: 'Share weight as an image' }).click()
   const share = page.getByRole('dialog', { name: 'Share as an image' })

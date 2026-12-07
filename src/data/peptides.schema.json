@@ -6,46 +6,87 @@
   "additionalProperties": false,
   "required": ["version", "storage", "peptides"],
   "properties": {
-    "$schema": { "type": "string" },
-    "version": { "type": "integer", "minimum": 1 },
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
     "storage": {
       "type": "object",
       "additionalProperties": false,
       "required": ["inUse", "advice", "adviceSources"],
       "properties": {
-        "inUse": { "$ref": "#/$defs/inUse" },
-        "advice": { "type": "string", "minLength": 10 },
-        "adviceSources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/source" } }
+        "inUse": {
+          "$ref": "#/$defs/inUse"
+        },
+        "advice": {
+          "type": "string",
+          "minLength": 10
+        },
+        "adviceSources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
       }
     },
-    "peptides": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/peptide" } }
+    "peptides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/peptide"
+      }
+    }
   },
   "$defs": {
-    "unit": { "enum": ["mg", "mcg", "iu"] },
+    "unit": {
+      "enum": ["mg", "mcg", "iu"]
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "citation"],
       "properties": {
-        "kind": { "enum": ["label", "trial", "standard", "preclinical", "community", "model"] },
-        "citation": { "type": "string", "minLength": 3 },
-        "url": { "type": "string", "pattern": "^https://" }
+        "kind": {
+          "enum": ["label", "trial", "standard", "preclinical", "community", "model"]
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 3
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
       }
     },
     "positiveList": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "type": "number", "exclusiveMinimum": 0 }
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
     },
     "presetList": {
       "type": "object",
       "additionalProperties": false,
       "required": ["values", "unit", "source"],
       "properties": {
-        "values": { "$ref": "#/$defs/positiveList" },
-        "unit": { "$ref": "#/$defs/unit" },
-        "source": { "$ref": "#/$defs/source" }
+        "values": {
+          "$ref": "#/$defs/positiveList"
+        },
+        "unit": {
+          "$ref": "#/$defs/unit"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
       }
     },
     "pk": {
@@ -53,16 +94,31 @@
       "additionalProperties": false,
       "required": ["halfLifeHours", "tmaxHours", "notes", "sources"],
       "properties": {
-        "halfLifeHours": { "type": "number", "exclusiveMinimum": 0 },
-        "tmaxHours": { "type": "number", "exclusiveMinimum": 0 },
-        "notes": { "type": "string", "minLength": 10 },
+        "halfLifeHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tmaxHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 10
+        },
         "sources": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/source" },
+          "items": {
+            "$ref": "#/$defs/source"
+          },
           "contains": {
             "type": "object",
-            "properties": { "kind": { "enum": ["label", "trial"] } }
+            "properties": {
+              "kind": {
+                "enum": ["label", "trial"]
+              }
+            }
           }
         }
       }
@@ -72,15 +128,27 @@
       "additionalProperties": false,
       "required": ["days", "note", "sources"],
       "properties": {
-        "days": { "type": "integer", "minimum": 1 },
-        "note": { "type": "string", "minLength": 10 },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 10
+        },
         "sources": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/source" },
+          "items": {
+            "$ref": "#/$defs/source"
+          },
           "contains": {
             "type": "object",
-            "properties": { "kind": { "enum": ["label", "trial", "standard"] } }
+            "properties": {
+              "kind": {
+                "enum": ["label", "trial", "standard"]
+              }
+            }
           }
         }
       }
@@ -90,16 +158,37 @@
       "additionalProperties": false,
       "required": ["note", "sources"],
       "properties": {
-        "note": { "type": "string", "minLength": 10 },
-        "maxMgPerMl": { "type": "number", "exclusiveMinimum": 0 },
-        "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/source" } }
+        "note": {
+          "type": "string",
+          "minLength": 10
+        },
+        "maxMgPerMl": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
       },
-      "if": { "required": ["maxMgPerMl"] },
+      "if": {
+        "required": ["maxMgPerMl"]
+      },
       "then": {
         "properties": {
           "sources": {
             "type": "array",
-            "contains": { "type": "object", "properties": { "kind": { "const": "community" } } }
+            "contains": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "community"
+                }
+              }
+            }
           }
         }
       }
@@ -121,26 +210,68 @@
         "pk"
       ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-        "name": { "type": "string", "minLength": 1 },
-        "aliases": { "type": "array", "items": { "type": "string" } },
-        "kind": { "enum": ["single", "blend"] },
-        "popular": { "type": "boolean" },
-        "solutionColor": { "enum": ["clear", "blue"] },
-        "summary": { "type": "string", "minLength": 10 },
-        "vialUnit": { "$ref": "#/$defs/unit" },
-        "defaultDoseUnit": { "$ref": "#/$defs/unit" },
-        "vialSizes": { "$ref": "#/$defs/presetList" },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "enum": ["single", "blend"]
+        },
+        "popular": {
+          "type": "boolean"
+        },
+        "solutionColor": {
+          "enum": ["clear", "blue"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10
+        },
+        "vialUnit": {
+          "$ref": "#/$defs/unit"
+        },
+        "defaultDoseUnit": {
+          "$ref": "#/$defs/unit"
+        },
+        "vialSizes": {
+          "$ref": "#/$defs/presetList"
+        },
         "diluentMl": {
           "type": "object",
           "additionalProperties": false,
           "required": ["values", "source"],
           "properties": {
-            "values": { "$ref": "#/$defs/positiveList" },
-            "source": { "$ref": "#/$defs/source" }
+            "values": {
+              "$ref": "#/$defs/positiveList"
+            },
+            "source": {
+              "$ref": "#/$defs/source"
+            }
           }
         },
-        "doses": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/presetList" }] },
+        "doses": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/presetList"
+            }
+          ]
+        },
+        "doseRanges": {
+          "$ref": "#/$defs/doseRanges"
+        },
         "components": {
           "type": "array",
           "minItems": 2,
@@ -149,27 +280,110 @@
             "additionalProperties": false,
             "required": ["name", "amountMg", "peptideId"],
             "properties": {
-              "name": { "type": "string", "minLength": 1 },
-              "amountMg": { "type": "number", "exclusiveMinimum": 0 },
-              "peptideId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amountMg": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "peptideId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              }
             }
           }
         },
-        "injectionSite": { "$ref": "#/$defs/injectionSite" },
-        "inUse": { "$ref": "#/$defs/inUse" },
-        "pk": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/pk" }] },
-        "pkUnavailableReason": { "type": "string", "minLength": 10 }
+        "injectionSite": {
+          "$ref": "#/$defs/injectionSite"
+        },
+        "inUse": {
+          "$ref": "#/$defs/inUse"
+        },
+        "pk": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/pk"
+            }
+          ]
+        },
+        "pkUnavailableReason": {
+          "type": "string",
+          "minLength": 10
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "kind": { "const": "blend" } } },
-          "then": { "required": ["components"], "properties": { "vialUnit": { "const": "mg" } } }
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "blend"
+              }
+            }
+          },
+          "then": {
+            "required": ["components"],
+            "properties": {
+              "vialUnit": {
+                "const": "mg"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "pk": { "type": "null" } } },
-          "then": { "required": ["pkUnavailableReason"] }
+          "if": {
+            "properties": {
+              "pk": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "required": ["pkUnavailableReason"]
+          }
         }
       ]
+    },
+    "doseRanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "ranges", "sources"],
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/unit"
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "to": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
     }
   }
 }

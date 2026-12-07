@@ -41,6 +41,7 @@ const dose = (day: number, amount: number, key = 'sema', label = 'Wegovy'): Band
   at: t(day),
   amount,
   unitLabel: 'mg',
+  ranges: null,
 })
 
 describe('bodyChartOption', () => {

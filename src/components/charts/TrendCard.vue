@@ -27,7 +27,7 @@ import { mdiImageOutline, mdiNeedle, mdiShareVariantOutline } from '@/plugins/ic
 import MoreInfo from '@/components/common/MoreInfo.vue'
 import SourceList from '@/components/common/SourceList.vue'
 import BodyChart from './BodyChart.vue'
-import DoseLegend from './DoseLegend.vue'
+import DoseRanges from './DoseRanges.vue'
 import ShareTrendDialog from '@/components/share/ShareTrendDialog.vue'
 
 /**
@@ -247,7 +247,7 @@ function openPhoto(id: string) {
   log.edit({ kind: 'photo', id })
 }
 
-const { candidates, marked, pick, doses: doseInputs } = useDoseBands()
+const { candidates, marked, pick, doses: doseInputs, rangeNotes } = useDoseBands()
 const showDoses = ref(true)
 const isDoseMeasure = computed(() => mode.value === 'weight' || mode.value === 'bmi')
 const bands = computed(() =>
@@ -258,6 +258,11 @@ const canDoses = computed(() => isDoseMeasure.value && (hasShots.value || pick.v
 const chartDoses = computed(() =>
   showDoses.value && hasShots.value ? (bands.value ?? undefined) : undefined,
 )
+/** Range notes for the medicines on the line in view. */
+const shownRanges = computed(() => {
+  const keys = new Set(chartDoses.value?.legend.map((l) => l.key))
+  return rangeNotes.value.filter((n) => keys.has(n.key))
+})
 
 const convertedUnits = computed(
   () =>
@@ -414,11 +419,6 @@ const nothingInRange = computed(() => {
         @update:window="onWindowUpdate"
         @photo="openPhoto"
       />
-      <DoseLegend
-        v-if="chartDoses?.legend.length"
-        :legend="chartDoses.legend"
-        :named="chartDoses.named"
-      />
       <p v-if="nothingInRange" class="text-body-small pc-muted">Nothing in this range.</p>
       <p v-if="chartPhotos.length" class="text-body-small pc-muted">Tap a photo to open it.</p>
       <p v-if="mode === 'glucose' && !chart.points.length" class="text-body-small pc-muted">
@@ -431,9 +431,7 @@ const nothingInRange = computed(() => {
         <p v-if="mode === 'cgm'" class="text-body-small pc-muted">
           One point per day from your glucose monitor: the average, and the median dashed.
         </p>
-        <p v-if="chartDoses" class="text-body-small pc-muted">
-          Colour shows the dose in use. Labels mark each change.
-        </p>
+        <DoseRanges v-if="chartDoses" :notes="shownRanges" />
         <template v-if="mode === 'bmi'">
           <p class="text-body-small pc-muted">
             Dashed lines are the WHO adult bands. BMI is a screening measure and doesn't tell muscle

@@ -65,6 +65,38 @@
           "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.25,
+            "to": 0.9
+          },
+          {
+            "from": 1,
+            "to": 1.9
+          },
+          {
+            "from": 2,
+            "to": 2.4
+          },
+          {
+            "from": 2.5,
+            "to": 7.2
+          }
+        ],
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "WEGOVY (semaglutide) US prescribing information: escalation doses and the 7.2 mg WEGOVY HD maintenance dose",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group the label's start, step-up and maintenance doses"
+          }
+        ]
+      },
       "pk": {
         "halfLifeHours": 168,
         "tmaxHours": 56,
@@ -116,6 +148,38 @@
           "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2d7da5d-ad07-4228-955f-cf7e355c8cc0"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 2.5,
+            "to": 4.9
+          },
+          {
+            "from": 5,
+            "to": 9.9
+          },
+          {
+            "from": 10,
+            "to": 14.9
+          },
+          {
+            "from": 15,
+            "to": 15
+          }
+        ],
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "MOUNJARO (tirzepatide) US prescribing information, dose escalation",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2d7da5d-ad07-4228-955f-cf7e355c8cc0"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group the label's start, step-up and maintenance doses"
+          }
+        ]
+      },
       "pk": {
         "halfLifeHours": 120,
         "tmaxHours": 24,
@@ -165,6 +229,42 @@
           "citation": "Jastreboff et al., N Engl J Med 2023: phase 2 maintenance doses 1, 4, 8, 12 mg and 2 mg starting dose",
           "url": "https://doi.org/10.1056/NEJMoa2301972"
         }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.5,
+            "to": 2.4
+          },
+          {
+            "from": 2.5,
+            "to": 4.9
+          },
+          {
+            "from": 5,
+            "to": 8.9
+          },
+          {
+            "from": 9,
+            "to": 12
+          }
+        ],
+        "sources": [
+          {
+            "kind": "trial",
+            "citation": "Jastreboff et al., N Engl J Med 2023: phase 2 maintenance doses 1, 4, 8, 12 mg and 2 mg starting dose",
+            "url": "https://doi.org/10.1056/NEJMoa2301972"
+          },
+          {
+            "kind": "community",
+            "citation": "Community-reported starting amounts of 0.5 to 2 mg a week; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group trial start, step-up and maintenance doses"
+          }
+        ]
       },
       "pk": {
         "halfLifeHours": 144,
@@ -220,6 +320,43 @@
           "url": "https://doi.org/10.1016/S0140-6736(21)00845-X"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.16,
+            "to": 0.9
+          },
+          {
+            "from": 1,
+            "to": 1.9
+          },
+          {
+            "from": 2,
+            "to": 2.4
+          },
+          {
+            "from": 2.5,
+            "to": 4.5
+          }
+        ],
+        "sources": [
+          {
+            "kind": "trial",
+            "citation": "Enebo et al., Lancet 2021 (phase 1b dose cohorts)",
+            "url": "https://doi.org/10.1016/S0140-6736(21)00845-X"
+          },
+          {
+            "kind": "trial",
+            "citation": "REDEFINE 9 (Novo Nordisk, 2026): CagriSema 1.0 mg / 1.0 mg and 1.7 mg / 1.7 mg; program maximum 2.4 mg / 2.4 mg",
+            "url": "https://www.novonordisk.com/news-and-media/news-and-ir-materials/cagrisema-a-glp-1-and-amylin-analogue-demonstrated-approx-21-percent-average-weight-loss.html"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group trial start, step-up and maintenance doses"
+          }
+        ]
+      },
       "pk": {
         "halfLifeHours": 180,
         "tmaxHours": 48,
@@ -274,6 +411,40 @@
           "citation": "EGRIFTA US prescribing information: 2 mg once daily (1 mg/vial formulation)",
           "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022505s020lbl.pdf"
         }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 1,
+            "to": 1.4
+          },
+          {
+            "from": 1.5,
+            "to": 2
+          }
+        ],
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "EGRIFTA US prescribing information: 2 mg once daily (1 mg/vial formulation)",
+            "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022505s020lbl.pdf"
+          },
+          {
+            "kind": "label",
+            "citation": "EGRIFTA SV US prescribing information: 1.4 mg once daily",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3d783378-b02d-4f19-99dd-0fc91a042224"
+          },
+          {
+            "kind": "label",
+            "citation": "EGRIFTA WR US prescribing information: 1.28 mg once daily",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=839334d3-8c1d-4c26-9036-2ab524a6ea75"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split the current 1.28 and 1.4 mg labels from the original 2 mg label"
+          }
+        ]
       },
       "injectionSite": {
         "note": "Injection-site reactions (redness, itching, pain) in 25% of patients versus 14% on placebo over 26 weeks. The label advises rotating sites.",
@@ -341,6 +512,33 @@
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
       },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 100,
+            "to": 249
+          },
+          {
+            "from": 250,
+            "to": 499
+          },
+          {
+            "from": 500,
+            "to": 1000
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
+      },
       "pk": null,
       "pkUnavailableReason": "No human pharmacokinetic data. The only published PK study is in rats and dogs (elimination half-life under 30 minutes): Frontiers in Pharmacology 2022, doi:10.3389/fphar.2022.1026182. You can enter your own half-life on a shelf vial."
     },
@@ -375,6 +573,33 @@
           "kind": "community",
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.5,
+            "to": 1.9
+          },
+          {
+            "from": 2,
+            "to": 2.9
+          },
+          {
+            "from": 3,
+            "to": 5
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
       },
       "pk": null,
       "pkUnavailableReason": "No human pharmacokinetic data for TB-500. Human phase 1 data exist only for intravenous full-length thymosin beta-4, a different molecule and route. You can enter your own half-life on a shelf vial."
@@ -411,6 +636,33 @@
           "kind": "community",
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.2,
+            "to": 0.9
+          },
+          {
+            "from": 1,
+            "to": 1.9
+          },
+          {
+            "from": 2,
+            "to": 4
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
       },
       "injectionSite": {
         "note": "Often reported to sting, burn or leave itchy welts for hours or days, more so when concentrated; some users react at any strength. Users report relief from more water, a room-temperature dose, slower injection and the upper glute. With 3 mL vials, users move the mix to a larger sterile vial.",
@@ -485,6 +737,33 @@
           "kind": "community",
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
+      },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 100,
+            "to": 249
+          },
+          {
+            "from": 250,
+            "to": 499
+          },
+          {
+            "from": 500,
+            "to": 1000
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
       },
       "pk": null,
       "pkUnavailableReason": "No published pharmacokinetic data for KPV in humans. You can enter your own half-life on a shelf vial."
@@ -654,6 +933,33 @@
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 1,
+            "to": 4.9
+          },
+          {
+            "from": 5,
+            "to": 9.9
+          },
+          {
+            "from": 10,
+            "to": 15
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
+      },
       "pk": null,
       "pkUnavailableReason": "No published human pharmacokinetic study of exogenous MOTS-c. Phase 1 work has been reported only for the synthetic analogue CB4211. You can enter your own half-life on a shelf vial."
     },
@@ -716,6 +1022,33 @@
           "citation": "Amounts commonly cited in research communities; not clinically established for injection"
         }
       },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 100,
+            "to": 299
+          },
+          {
+            "from": 300,
+            "to": 599
+          },
+          {
+            "from": 600,
+            "to": 1000
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
+      },
       "pk": null,
       "pkUnavailableReason": "No published human systemic pharmacokinetic parameters for Semax. Degradation data come from animal models while human studies track neurological outcomes. You can enter your own half-life on a shelf vial."
     },
@@ -750,6 +1083,33 @@
           "citation": "Amounts commonly cited in research communities; not clinically established for injection"
         }
       },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 100,
+            "to": 249
+          },
+          {
+            "from": 250,
+            "to": 499
+          },
+          {
+            "from": 500,
+            "to": 1000
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
+      },
       "pk": null,
       "pkUnavailableReason": "No published human plasma elimination half-life for Selank. Human studies report enkephalinase activity and anxiety scores rather than Selank PK curves. You can enter your own half-life on a shelf vial."
     },
@@ -783,6 +1143,33 @@
           "kind": "community",
           "citation": "Amounts commonly cited in adult compounding and research communities; pediatric Geref label dosed by weight (30 mcg/kg)"
         }
+      },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 50,
+            "to": 199
+          },
+          {
+            "from": 200,
+            "to": 299
+          },
+          {
+            "from": 300,
+            "to": 500
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in adult compounding and research communities; pediatric Geref label dosed by weight (30 mcg/kg)"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
       },
       "pk": {
         "halfLifeHours": 0.192,
@@ -837,6 +1224,34 @@
           "url": "https://doi.org/10.1016/S0140-6736(25)02155-5"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 1,
+            "to": 2.9
+          },
+          {
+            "from": 3,
+            "to": 5.9
+          },
+          {
+            "from": 6,
+            "to": 9
+          }
+        ],
+        "sources": [
+          {
+            "kind": "trial",
+            "citation": "Phase 2 48-week trial, The Lancet 2025: once-weekly fixed-dose arms 1, 3, 6 and 9 mg",
+            "url": "https://doi.org/10.1016/S0140-6736(25)02155-5"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group the trial's fixed-dose arms"
+          }
+        ]
+      },
       "pk": {
         "halfLifeHours": 336,
         "tmaxHours": 96,
@@ -890,6 +1305,33 @@
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
       },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 10,
+            "to": 49
+          },
+          {
+            "from": 50,
+            "to": 99
+          },
+          {
+            "from": 100,
+            "to": 200
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
+      },
       "injectionSite": {
         "note": "Unbuffered NAD+ is acidic and often stings or burns on subcutaneous injection. Buffered vials (pH 6 to 6.5), a room-temperature dose and slower injection are commonly reported to help.",
         "sources": [
@@ -932,6 +1374,33 @@
           "kind": "community",
           "citation": "Amounts commonly cited in research communities; not clinically established"
         }
+      },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 50,
+            "to": 199
+          },
+          {
+            "from": 200,
+            "to": 299
+          },
+          {
+            "from": 300,
+            "to": 500
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges split commonly cited amounts into below, within and above the usual span"
+          }
+        ]
       },
       "pk": {
         "halfLifeHours": 2,
