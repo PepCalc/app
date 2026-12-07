@@ -24,13 +24,8 @@ const sources = computed(() => {
 </script>
 
 <template>
-  <p class="text-body-small pc-muted">Labels mark each dose change.</p>
   <p class="text-body-small pc-muted">
-    {{
-      notes.length
-        ? 'Colour shows the dose range. Shade steps up with the dose.'
-        : 'Shade steps up with the dose.'
-    }}
+    {{ notes.length ? 'Colour shows the dose range.' : 'Deeper shade, higher dose.' }}
   </p>
   <div v-for="note in notes" :key="note.key">
     <p v-if="notes.length > 1" class="text-body-small pc-muted">{{ note.label }}</p>

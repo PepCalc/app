@@ -39,7 +39,7 @@ describe('DoseRanges', () => {
 
   it('explains shade alone for a medicine without ranges', () => {
     const wrapper = mountWithVuetify(DoseRanges, { props: { notes: [] } })
-    expect(wrapper.text()).toContain('Shade steps up with the dose.')
+    expect(wrapper.text()).toContain('Deeper shade, higher dose.')
     expect(wrapper.text()).not.toContain('dose range')
   })
 })
