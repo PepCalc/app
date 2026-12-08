@@ -1,14 +1,6 @@
 import markUrl from '@/assets/brand/pepcalc-mark.svg'
 import { COLLAGE_FORMATS, coverCrop, gridLayout, type CollageFormat } from '@/domain/collage'
-import {
-  drawBrandRow,
-  drawFooter,
-  loadImage,
-  paintBackdrop,
-  readTokens,
-  toPng,
-  wrap,
-} from './cardCanvas'
+import { drawBrandRow, loadImage, paintBackdrop, readTokens, toPng, wrap } from './cardCanvas'
 
 /** What a collage shows. Text is already formatted for the device's locale. */
 export interface CollageContent {
@@ -19,7 +11,6 @@ export interface CollageContent {
   title: string
   /** Up to three headline figures, label then value. */
   stats: (readonly [string, string])[]
-  caption: string
   /** The first and last dates, under the time ruler. */
   from: string
   to: string
@@ -32,8 +23,8 @@ const RADIUS = 28
 
 /**
  * Draw a collage of progress photos to a PNG: the brand row, a title and figures, equal
- * cover-cropped tiles in time order each labelled with its date or week, a ruler showing when
- * each was taken across the span, and a caption. Drawn on the device from the stored images;
+ * cover-cropped tiles in time order each labelled with its date or week, and a ruler showing
+ * when each was taken across the span. Drawn on the device from the stored images;
  * it carries no metadata beyond its pixels.
  */
 export async function renderCollage(content: CollageContent, font: string): Promise<Blob> {
@@ -86,10 +77,10 @@ export async function renderCollage(content: CollageContent, font: string): Prom
     y += 50
   }
 
-  // Tiles fill the space between the title and the ruler, caption and footer; the ruler then
+  // Tiles fill the space between the title and the ruler; the ruler then
   // sits just under them, so a tall story keeps the photos and their timeline together.
   const top = y + 48
-  const bottom = H - PAD - 200
+  const bottom = H - PAD - 96
   const tiles = gridLayout(
     images.length,
     { x: PAD, y: top, width: inner, height: bottom - top },
@@ -166,14 +157,5 @@ export async function renderCollage(content: CollageContent, font: string): Prom
   ctx.fillText(content.to, W - PAD, rulerY + 40)
   ctx.textAlign = 'left'
 
-  ctx.font = `400 26px ${font}`
-  ctx.fillStyle = t['text-2']
-  let captionY = rulerY + 92
-  for (const line of wrap(ctx, content.caption, inner, 2)) {
-    ctx.fillText(line, PAD, captionY)
-    captionY += 34
-  }
-
-  drawFooter(ctx, t, font, H, PAD)
   return toPng(canvas)
 }

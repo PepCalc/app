@@ -192,10 +192,6 @@ async function render(): Promise<Blob> {
       title:
         gap.weeks !== null ? `${gap.weeks} weeks` : `${gap.days} day${gap.days === 1 ? '' : 's'}`,
       stats,
-      caption:
-        showChange.value && change.value !== null
-          ? 'Weight change between the first and last photo.'
-          : 'Progress photos kept in PepCalc, in the order they were taken.',
       from: formatDate(first.at),
       to: formatDate(last.at),
       madeAt: formatDateTime(nowIso()),
@@ -238,13 +234,10 @@ async function render(): Promise<Blob> {
         <v-btn v-for="n in counts" :key="n" :value="n">{{ n }}</v-btn>
       </v-btn-toggle>
     </div>
-    <template v-if="showRange">
-      <div class="range">
-        <v-select v-model="fromId" :items="fromItems" label="From" />
-        <v-select v-model="toId" :items="toItems" label="To" />
-      </div>
-      <p class="text-body-small pc-muted">Photos are picked evenly between these dates.</p>
-    </template>
+    <div v-if="showRange" class="range">
+      <v-select v-model="fromId" :items="fromItems" label="From" />
+      <v-select v-model="toId" :items="toItems" label="To" />
+    </div>
     <div>
       <p :id="ids.labels" class="pc-label">Labels</p>
       <v-btn-toggle
@@ -271,13 +264,7 @@ async function render(): Promise<Blob> {
         <v-btn value="story">Story</v-btn>
       </v-btn-toggle>
     </div>
-    <template v-if="change !== null">
-      <v-switch v-model="showChange" label="Show weight change" hide-details />
-      <p class="text-body-small pc-muted">
-        {{ showChange ? 'Change between the first and last photo.' : 'No weights are shown.' }}
-      </p>
-    </template>
-    <p class="text-body-small pc-muted">Anyone you share with can see these photos.</p>
+    <v-switch v-if="change !== null" v-model="showChange" label="Show weight change" hide-details />
   </ShareImageDialog>
 </template>
 

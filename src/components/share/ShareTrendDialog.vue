@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { brand } from '@/brand'
 import {
   decimalsFor,
   formatA1c,
@@ -59,7 +58,6 @@ const showDoses = ref(false)
 const canDoses = computed(
   () => (props.measure === 'weight' || props.measure === 'bmi') && (props.doses?.length ?? 0) > 0,
 )
-const appName = brand.wordmark.join('')
 
 const byTime = <T extends { at: number }>(list: T[]) => [...list].sort((a, b) => a.at - b.at)
 const madeAt = () => formatDateTime(nowIso())
@@ -86,6 +84,7 @@ function card(
     stats,
     chart: bodyChartOption(input, colors.value, { hideValues }),
     caption,
+    disclaimer: input.doses !== undefined,
     madeAt: madeAt(),
   }
 }
@@ -129,10 +128,8 @@ function weightCard(): ShareCardContent | null {
     title,
     stats,
     chart: bodyChartOption(input, colors.value, { pinRoom: pinned.length > 0 }),
-    caption:
-      `Weight change since ${sinceText}, from weigh-ins` +
-      (input.doses?.shots.length ? ' and doses' : '') +
-      ` logged in ${appName}.`,
+    caption: '',
+    disclaimer: input.doses !== undefined,
     madeAt: madeAt(),
     photos: pinned,
   }
@@ -154,9 +151,7 @@ function bmiCard(): ShareCardContent | null {
       ['Change', changeText],
     ],
     { points: series, unitLabel: '', measure: 'BMI', decimals: 1, guides: [] },
-    showDoses.value && canDoses.value
-      ? `Body mass index from weigh-ins, height and doses logged in ${appName}.`
-      : `Body mass index from weigh-ins and height logged in ${appName}.`,
+    '',
   )
 }
 
@@ -189,7 +184,7 @@ function a1cCard(): ShareCardContent | null {
       decimals: decimalsFor(settings.a1cUnit),
       guides: [],
     },
-    `HbA1c results logged in ${appName}.`,
+    '',
   )
 }
 
@@ -226,7 +221,7 @@ function glucoseCard(): ShareCardContent | null {
       decimals: decimalsFor(settings.glucoseUnit),
       guides: [],
     },
-    `Glucose readings logged in ${appName}: fasting as a line, other times of day as points.`,
+    'Fasting as a line. Other times as points.',
   )
 }
 
@@ -261,7 +256,7 @@ function cgmCard(): ShareCardContent | null {
       decimals: decimalsFor(unit),
       guides: [],
     },
-    `Daily glucose monitor averages synced to ${appName}: average solid, median dashed.`,
+    'Daily average solid. Median dashed.',
   )
 }
 
@@ -304,7 +299,7 @@ function bpCard(): ShareCardContent | null {
       decimals: 0,
       guides: [],
     },
-    `Blood pressure logged in ${appName}: systolic as a solid line, diastolic dashed.`,
+    'Systolic solid. Diastolic dashed.',
   )
 }
 
@@ -335,7 +330,7 @@ function hrCard(): ShareCardContent | null {
       decimals: 0,
       guides: [],
     },
-    `Resting heart rate logged in ${appName}.`,
+    '',
   )
 }
 
@@ -382,23 +377,12 @@ const NAMES = {
       :label="measure === 'weight' ? 'Show my weight' : 'Show my numbers'"
       hide-details
     />
-    <p class="text-body-small pc-muted">
-      {{
-        showNumbers
-          ? 'The image includes your values.'
-          : measure === 'weight'
-            ? 'Only the percent change is shown.'
-            : 'Only the change is shown, without values.'
-      }}
-    </p>
-    <template v-if="measure === 'weight' && photos?.length">
-      <v-switch v-model="showPhotos" label="Include my photos" hide-details />
-      <p v-if="showPhotos" class="text-body-small pc-muted">
-        Anyone you share with can see your photos.
-      </p>
-    </template>
-    <template v-if="canDoses">
-      <v-switch v-model="showDoses" label="Include my doses" hide-details />
-    </template>
+    <v-switch
+      v-if="measure === 'weight' && photos?.length"
+      v-model="showPhotos"
+      label="Include my photos"
+      hide-details
+    />
+    <v-switch v-if="canDoses" v-model="showDoses" label="Include my doses" hide-details />
   </ShareImageDialog>
 </template>

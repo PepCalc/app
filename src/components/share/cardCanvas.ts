@@ -114,7 +114,7 @@ export function drawBrandRow(
   ctx.textAlign = 'left'
 }
 
-/** The sign-off line; with `link`, the site's address right-aligned beside it. */
+/** The disclaimer line; with `link`, the site's address right-aligned beside it. */
 export function drawFooter(
   ctx: CanvasRenderingContext2D,
   t: CardTokens,
@@ -126,7 +126,7 @@ export function drawFooter(
   const y = height - pad + 12
   ctx.font = `600 24px ${font}`
   ctx.fillStyle = t['text-3']
-  ctx.fillText('Made with PepCalc · Not medical advice', pad, y)
+  ctx.fillText('Not medical advice', pad, y)
   if (!link) return
   ctx.font = `700 26px ${font}`
   ctx.fillStyle = t.brand

@@ -40,8 +40,10 @@ export interface ShareCardContent {
   stats: (readonly [string, string])[]
   /** The chart, drawn from the same option builder as the app; null for none. */
   chart: EChartsCoreOption | null
-  /** One or two plain sentences under the chart: what it is and where figures came from. */
+  /** A short line under the chart: a legend or a source. Empty for none. */
   caption: string
+  /** Shows doses or levels: signs off with "Not medical advice". */
+  disclaimer?: boolean
   /** When the card was made, formatted for the device's locale. */
   madeAt: string
   /** Progress photos to pin on the chart's first line: `src` is a thumbnail URL. */
@@ -55,7 +57,7 @@ const PAD = 72
 
 /**
  * Draw a share card to a PNG: the PepCalc mark and date, a title, the headline figures, the
- * chart on a glass panel, and a caption saying what the chart is. Drawn on the device; it
+ * chart on a glass panel, and an optional caption. Drawn on the device; it
  * leaves only through the share sheet or a download the user starts, and carries no metadata
  * beyond its pixels.
  */
@@ -113,7 +115,11 @@ export async function renderShareCard(
   // The chart on a glass panel. Laid out at half size and drawn at twice the pixel ratio, so
   // its text reads at the size it has in the app.
   y += stats.length ? 96 : 8
-  const panelH = 600
+  // The panel takes whatever height the caption and disclaimer leave.
+  ctx.font = `400 26px ${font}`
+  const caption = content.caption ? wrap(ctx, content.caption, inner, 3) : []
+  const below = (caption.length ? 56 + caption.length * 36 : 0) + (content.disclaimer ? 64 : 0)
+  const panelH = HEIGHT - PAD - y - below
   ctx.fillStyle = t['glass-card']
   ctx.beginPath()
   ctx.roundRect(PAD - 24, y, inner + 48, panelH, 36)
@@ -160,11 +166,11 @@ export async function renderShareCard(
   y += panelH + 56
   ctx.font = `400 26px ${font}`
   ctx.fillStyle = t['text-2']
-  for (const line of wrap(ctx, content.caption, inner, 3)) {
+  for (const line of caption) {
     ctx.fillText(line, PAD, y)
     y += 36
   }
 
-  drawFooter(ctx, t, font, HEIGHT, PAD)
+  if (content.disclaimer) drawFooter(ctx, t, font, HEIGHT, PAD)
   return toPng(canvas)
 }

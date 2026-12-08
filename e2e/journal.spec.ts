@@ -174,7 +174,7 @@ test('shares a weight trend as an image without revealing the weight', async ({ 
   await page.getByRole('button', { name: 'Share weight as an image' }).click()
   const share = page.getByRole('dialog', { name: 'Share as an image' })
   await expectDecoded(share.getByRole('img', { name: 'Preview of the image to share' }))
-  await expect(share.getByText('Only the percent change is shown.')).toBeVisible()
+  await expect(share.getByLabel('Show my weight')).not.toBeChecked()
   const image = page.waitForEvent('download')
   await share.getByRole('button', { name: 'Share' }).click()
   expect((await image).suggestedFilename()).toMatch(/^pepcalc-weight-\d{4}-\d{2}-\d{2}\.png$/)

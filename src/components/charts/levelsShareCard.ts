@@ -254,7 +254,7 @@ export async function renderLevelsCard(
 
   ctx.font = `600 24px ${font}`
   ctx.fillStyle = t['text-3']
-  ctx.fillText('Made with PepCalc', PAD, HEIGHT - PAD + 12)
+  ctx.fillText('Not medical advice', PAD, HEIGHT - PAD + 12)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(
