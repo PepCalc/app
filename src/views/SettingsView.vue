@@ -472,9 +472,7 @@ const formatMb = (bytes: number | null) =>
               <v-btn value="mmol/mol">mmol/mol</v-btn>
             </v-btn-toggle>
           </div>
-          <p class="text-body-small pc-muted">
-            Entries convert when you switch. Dose units are set on each vial.
-          </p>
+          <p class="text-body-small pc-muted">Dose units are set on each vial.</p>
         </v-card-text>
       </v-card>
 
@@ -597,7 +595,6 @@ const formatMb = (bytes: number | null) =>
                 hide-details
                 @update:model-value="settings.setReminderNames(!!$event)"
               />
-              <p class="text-body-small pc-muted">When off, reminders just say a dose is due.</p>
             </div>
           </template>
           <p v-else>Add a calendar invite. For notifications, use {{ nativeApps }}.</p>

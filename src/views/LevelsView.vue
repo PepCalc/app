@@ -113,10 +113,7 @@ const overlaySources = computed(() =>
           />
           <p v-else class="pc-muted">Choose a peptide to show.</p>
           <MoreInfo v-if="overlayInputs.length">
-            <p class="text-body-small pc-muted">
-              Estimated levels, each scaled to its own peak to compare timing. Tap a line for its
-              amount.
-            </p>
+            <p class="text-body-small pc-muted">Each scaled to its own peak.</p>
             <div v-for="src in overlaySources" :key="src.key" class="pc-stack pc-stack--tight">
               <div class="d-flex flex-wrap ga-2 align-center">
                 <strong class="text-body-medium">{{ src.label }}</strong>
