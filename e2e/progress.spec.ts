@@ -45,6 +45,18 @@ test('shows stat tiles, zooms trend by range, navigates entries, redirects legac
   await expect(percentTile).toContainText('−8.9%')
   await expect(weeklyTile).toContainText(/−0\.[56] kg/)
 
+  // A hold on "Since" says where the count starts; a tap does not, and the hint leaves.
+  const since = page.locator('.hold-hint', { hasText: /^Since / })
+  const hint = page.getByRole('tooltip').getByText('From your first weigh-in.')
+  await since.dispatchEvent('pointerdown', { pointerType: 'touch' })
+  await since.dispatchEvent('pointerup', { pointerType: 'touch' })
+  await page.waitForTimeout(700)
+  await expect(hint).toBeHidden()
+  await since.dispatchEvent('pointerdown', { pointerType: 'touch' })
+  await expect(hint).toBeVisible()
+  await since.dispatchEvent('pointerup', { pointerType: 'touch' })
+  await expect(hint).toBeHidden()
+
   const allChart = page.getByRole('img', { name: /^Weight from 90 kg to 82 kg, .+, 3 entries\./ })
   await expect(allChart).toBeVisible()
   const allLabel = await allChart.getAttribute('aria-label')

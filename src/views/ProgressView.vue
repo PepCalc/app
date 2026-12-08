@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useShelfStore } from '@/stores/shelf'
 import { mdiChevronRight, mdiFilePdfBox } from '@/plugins/icons'
 import StatTile from '@/components/common/StatTile.vue'
+import HoldHint from '@/components/common/HoldHint.vue'
 import TrendCard from '@/components/charts/TrendCard.vue'
 import PhotosCard from '@/components/photos/PhotosCard.vue'
 import SymptomSummaryCard from '@/components/journal/SymptomSummaryCard.vue'
@@ -76,7 +77,9 @@ const doseTimes = computed(() => shelf.draws.map((d) => toEpochMs(d.takenAt)))
           :note="stats.weeklyKg === null ? 'After two weeks' : undefined"
         />
       </div>
-      <p class="text-body-small pc-muted">Since {{ formatDate(stats.startAt) }}</p>
+      <HoldHint text="From your first weigh-in.">
+        <p class="text-body-small pc-muted">Since {{ formatDate(stats.startAt) }}</p>
+      </HoldHint>
     </section>
 
     <div class="progress-grid">

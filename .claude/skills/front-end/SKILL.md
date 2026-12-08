@@ -37,6 +37,8 @@ One-line rules; detail lives in `reference/`. Read a reference when its trigger 
 9. One Log button (`LogHost`) is the way in to every log dialog.
 10. Destructive actions await `useConfirmStore().ask()`; feedback goes through
     `useNotifyStore().show()`; never a local `v-snackbar`.
+    A reason for a control goes in `HoldHint` (long press, hover, focus), not a muted line
+    under it; anything needed to act safely stays on screen.
 11. Every chart has a text summary (`aria-label`), and notes and sources sit under `MoreInfo`
     below it; series identity never relies on colour alone (the preview curve is dashed). A dose is
     told by its pill; colour shows its range and shade.

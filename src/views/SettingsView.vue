@@ -482,7 +482,7 @@ const formatMb = (bytes: number | null) =>
           <v-card-title>Profile</v-card-title>
         </v-card-item>
         <v-card-text class="pc-stack">
-          <p class="text-body-small pc-muted">Optional. Height gives your BMI.</p>
+          <p class="text-body-small pc-muted">Height gives your BMI.</p>
           <div v-if="settings.heightUnit === 'cm'">
             <v-text-field
               v-model="profileForm.cm"
