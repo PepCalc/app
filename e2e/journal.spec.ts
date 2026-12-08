@@ -322,14 +322,14 @@ test('crops a new photo before saving it', async ({ page }) => {
   await expect.poll(size).toBe('300x400')
 
   await dialog.getByRole('button', { name: 'Crop' }).click()
-  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
   // The cropper keeps the photo's 3:4 shape even when the dialog has to scroll.
   const cropBox = (await dialog
     .getByRole('img', { name: 'The photo you are cropping' })
     .boundingBox())!
   expect(cropBox.width / cropBox.height).toBeCloseTo(3 / 4, 2)
   await choose(dialog, 'Shape', 'Square')
-  await dialog.getByRole('button', { name: 'Apply crop' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
   await expect.poll(size).toBe('300x300')
 
   await dialog.getByRole('button', { name: 'Undo crop' }).click()
@@ -347,11 +347,11 @@ test('crops a new photo before saving it', async ({ page }) => {
   }
   await dialog.getByRole('button', { name: 'Crop' }).click()
   await drag(dialog.getByRole('group', { name: /^Crop frame/ }), 40, 40)
-  await dialog.getByRole('button', { name: 'Apply crop' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
   await expect.poll(size).toBe('300x400')
   await dialog.getByRole('button', { name: 'Crop' }).click()
   await drag(dialog.locator('.cropper__handle--se'), -60, -60)
-  await dialog.getByRole('button', { name: 'Apply crop' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
   await expect
     .poll(() =>
       image.evaluate(
@@ -365,7 +365,7 @@ test('crops a new photo before saving it', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Crop' }).click()
   await dialog.getByRole('group', { name: /^Crop frame/ }).focus()
   for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowLeft')
-  await dialog.getByRole('button', { name: 'Apply crop' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
   await expect.poll(size).toBe('240x400')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Photo saved')).toBeVisible()

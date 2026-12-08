@@ -76,9 +76,7 @@ const doseTimes = computed(() => shelf.draws.map((d) => toEpochMs(d.takenAt)))
           :note="stats.weeklyKg === null ? 'After two weeks' : undefined"
         />
       </div>
-      <p class="text-body-small pc-muted">
-        Started {{ formatDate(stats.startAt) }}. Since your first weigh-in.
-      </p>
+      <p class="text-body-small pc-muted">Since {{ formatDate(stats.startAt) }}</p>
     </section>
 
     <div class="progress-grid">

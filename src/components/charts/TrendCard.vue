@@ -420,9 +420,8 @@ const nothingInRange = computed(() => {
         @photo="openPhoto"
       />
       <p v-if="nothingInRange" class="text-body-small pc-muted">Nothing in this range.</p>
-      <p v-if="chartPhotos.length" class="text-body-small pc-muted">Tap a photo to open it.</p>
       <p v-if="mode === 'glucose' && !chart.points.length" class="text-body-small pc-muted">
-        No fasting readings yet; readings from other times of day show as points.
+        No fasting readings yet.
       </p>
       <p v-if="mode === 'weight' && !body.heightCm.value" class="text-body-small pc-muted">
         Add your height in Settings to track BMI.

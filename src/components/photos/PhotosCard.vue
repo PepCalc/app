@@ -155,9 +155,6 @@ function view(photo: PhotoRow) {
         aria-label="Choose a photo"
         @change="onFile($event, false)"
       />
-      <p v-if="photosStore.photos.length" class="text-body-small pc-muted">
-        Photos are included when you save a backup in Settings.
-      </p>
     </v-card-text>
 
     <CameraAccessDialog

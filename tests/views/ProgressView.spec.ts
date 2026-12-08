@@ -183,6 +183,6 @@ describe('ProgressView', () => {
     })
 
     const { wrapper } = await mountProgress()
-    expect(wrapper.text()).toContain('Since your first weigh-in.')
+    expect(wrapper.text()).toContain('Since ')
   })
 })

@@ -42,7 +42,6 @@ const confirm = useConfirmStore()
 const storage = useStoragePersistence()
 const titleId = useId()
 const poseLabelId = useId()
-const shapeLabelId = useId()
 const saving = ref(false)
 const imageUrl = ref<string | null>(null)
 
@@ -160,9 +159,7 @@ const nearby = computed(() => {
     journal.weights.map((row) => ({ at: toEpochMs(row.measuredAt), kg: row.kg })),
     at,
   )
-  return w
-    ? `Your weigh-in on ${formatDate(w.at)}: ${formatWeight(w.kg, settings.weightUnit)}`
-    : null
+  return w ? `${formatWeight(w.kg, settings.weightUnit)} · ${formatDate(w.at)}` : null
 })
 
 async function save() {
@@ -219,28 +216,18 @@ async function remove() {
             :size="workingSize"
             :ratio="CROP_SHAPES[cropShape]"
           />
-          <p class="text-body-small pc-muted">
-            Drag the frame to move it, or a corner to resize it.
-          </p>
-          <div>
-            <p :id="shapeLabelId" class="pc-label">Shape</p>
+          <div class="text-center">
             <v-btn-toggle
               v-model="cropShape"
               role="group"
+              aria-label="Shape"
               mandatory
               density="comfortable"
-              :aria-labelledby="shapeLabelId"
             >
               <v-btn value="free">Free</v-btn>
               <v-btn value="portrait">3:4</v-btn>
               <v-btn value="square">Square</v-btn>
             </v-btn-toggle>
-          </div>
-          <div class="d-flex flex-wrap ga-2">
-            <v-btn variant="text" :disabled="applyingCrop" @click="cropping = false">
-              Cancel crop
-            </v-btn>
-            <v-btn variant="tonal" :loading="applyingCrop" @click="applyCrop">Apply crop</v-btn>
           </div>
         </template>
         <template v-else>
@@ -286,13 +273,21 @@ async function remove() {
           </div>
         </template>
       </v-card-text>
-      <v-card-actions>
+      <!-- While cropping, the footer finishes the crop: it stays on screen when the body scrolls. -->
+      <v-card-actions v-if="cropping">
+        <v-spacer />
+        <v-btn variant="text" :disabled="applyingCrop" @click="cropping = false">Cancel</v-btn>
+        <v-btn color="primary" variant="flat" :loading="applyingCrop" @click="applyCrop">
+          Done
+        </v-btn>
+      </v-card-actions>
+      <v-card-actions v-else>
         <v-spacer />
         <v-btn variant="text" @click="open = false">{{ photo ? 'Close' : 'Cancel' }}</v-btn>
         <v-btn
           color="primary"
           variant="flat"
-          :disabled="!form.takenAt || cropping"
+          :disabled="!form.takenAt"
           :loading="saving"
           @click="save"
         >
