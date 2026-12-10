@@ -25,6 +25,8 @@ export interface LogKind {
   kind: EntryKind
   /** The sheet's row and the filter chip: "Draw", "Weight". */
   title: string
+  /** Optional detail under the sheet row when one kind covers more than one reading. */
+  subtitle?: string
   /** Plural for the filter chip and empty states: "Draws". */
   plural: string
   icon: string
@@ -122,6 +124,7 @@ export const LOG_KINDS: readonly LogKind[] = [
   {
     kind: 'vital',
     title: 'Vitals',
+    subtitle: 'Blood pressure, resting heart rate',
     plural: 'Vitals',
     icon: mdiHeartPulse,
     dialog: LogVitalsDialog,

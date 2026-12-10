@@ -65,7 +65,7 @@ const MEASURES = computed(() =>
       { value: 'glucose', label: 'Glucose', on: glucose.value.length > 0 },
       { value: 'cgm', label: 'CGM', on: monitorDays.value.length > 0 },
       { value: 'bp', label: 'Blood pressure', on: pressure.value.length > 0 },
-      { value: 'hr', label: 'Heart rate', on: heartRate.value.length > 0 },
+      { value: 'hr', label: 'Resting heart rate', on: heartRate.value.length > 0 },
     ] as const
   ).filter((m) => m.on),
 )

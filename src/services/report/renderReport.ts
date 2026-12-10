@@ -212,7 +212,7 @@ function drawSugar(layout: Layout, data: ReportData) {
 
 function drawVitals(layout: Layout, data: ReportData) {
   const vitals = data.vitals!
-  layout.heading('Blood pressure and heart rate')
+  layout.heading('Blood pressure and resting heart rate')
   layout.stats(vitals.stats)
   if (vitals.bloodPressureChart) chart(layout, data, vitals.bloodPressureChart, 150)
   if (vitals.heartRateChart) {

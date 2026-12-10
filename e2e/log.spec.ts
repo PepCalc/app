@@ -63,7 +63,7 @@ test('logs every kind from the Log sheet, filters, edits, and deletes in the tim
   await expect(page.getByText('Reading logged')).toBeVisible()
 
   sheet = await openLogSheet(page)
-  await sheet.getByRole('button', { name: 'Vitals', exact: true }).click()
+  await sheet.getByRole('button', { name: /^Vitals\b/ }).click()
   const vitals = page.getByRole('dialog', { name: 'Vitals' })
   await vitals.getByLabel('Systolic').fill('128')
   await vitals.getByLabel('Diastolic').fill('82')

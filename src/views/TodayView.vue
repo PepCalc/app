@@ -129,7 +129,7 @@ const latestTiles: ComputedRef<TileItem[]> = computed(() => {
   if (latestHr?.kind === 'hr') {
     tiles.push({
       key: 'hr',
-      label: 'Heart rate',
+      label: 'Resting heart rate',
       value: formatHeartRate(latestHr.bpm),
       note: formatDate(latestHr.measuredAt),
       to: { name: 'progress' },

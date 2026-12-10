@@ -58,7 +58,7 @@ async function onPhotoFile(event: Event) {
           class="sheet-item"
           :prepend-icon="k.icon"
           :title="k.title"
-          :subtitle="disabledFor(k)?.hint"
+          :subtitle="disabledFor(k)?.hint ?? k.subtitle"
           :disabled="Boolean(disabledFor(k))"
           :aria-disabled="Boolean(disabledFor(k)) || undefined"
           min-height="56"

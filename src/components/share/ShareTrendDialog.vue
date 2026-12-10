@@ -321,7 +321,7 @@ function hrCard(): ShareCardContent | null {
       ? formatHeartRateChange(last.value - first.value)
       : showNumbers.value
         ? formatHeartRate(last.value)
-        : 'Heart rate',
+        : 'Resting heart rate',
     stats,
     {
       points: readings,

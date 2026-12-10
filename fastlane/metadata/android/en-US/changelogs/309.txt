@@ -1,0 +1,1 @@
+Clearer resting heart rate labels across logging, trends, PDF reports and Health Connect sync. Shorter copy, long-press hints and cleaner photo cropping.

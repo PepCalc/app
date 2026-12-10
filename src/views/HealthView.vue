@@ -237,6 +237,7 @@ const lastResult = computed(() => {
         </v-card-item>
         <v-card-text class="pc-stack">
           <p>Sync adds readings. It never edits or deletes them on either side.</p>
+          <p>Synced readings appear in Today, Progress and All entries.</p>
           <p>A glucose monitor's readings come in as one summary per day.</p>
           <p>{{ brand.staysInApp }}</p>
           <p>Other apps you allow in {{ healthStoreName }} can read what PepCalc exports.</p>

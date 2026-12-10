@@ -69,6 +69,10 @@ describe('LogHost', () => {
       el.textContent?.trim(),
     )
     expect(items).toEqual(['Draw', 'Weight', 'Side effect', 'Blood sugar', 'Vitals', 'Photo'])
+    const subtitles = [...sheet.querySelectorAll('.v-list-item-subtitle')].map((el) =>
+      el.textContent?.trim(),
+    )
+    expect(subtitles).toContain('Blood pressure, resting heart rate')
     const drawBtn = [...sheet.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Draw'),
     )!

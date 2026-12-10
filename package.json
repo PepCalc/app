@@ -1,8 +1,8 @@
 {
   "name": "pepcalc",
   "private": true,
-  "version": "0.3.8",
-  "versionCode": 308,
+  "version": "0.3.9",
+  "versionCode": 309,
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Offline, private peptide reconstitution and draw calculator (installable PWA).",

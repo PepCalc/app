@@ -117,7 +117,7 @@ async function remove() {
   if (!r) return
   const ok = await confirm.ask({
     title: 'Delete this reading?',
-    text: `${r.kind === 'bp' ? `Blood pressure ${formatBloodPressure(r.systolic, r.diastolic)}` : `Heart rate ${formatHeartRate(r.bpm)}`}. This can't be undone.`,
+    text: `${r.kind === 'bp' ? `Blood pressure ${formatBloodPressure(r.systolic, r.diastolic)}` : `Resting heart rate ${formatHeartRate(r.bpm)}`}. This can't be undone.`,
     confirmText: 'Delete',
     destructive: true,
   })
@@ -144,9 +144,10 @@ async function remove() {
             mandatory
             density="comfortable"
             :aria-labelledby="kindLabelId"
+            class="pc-toggle-wrap"
           >
             <v-btn value="bp">Blood pressure</v-btn>
-            <v-btn value="hr">Heart rate</v-btn>
+            <v-btn value="hr">Resting heart rate</v-btn>
           </v-btn-toggle>
         </div>
         <div v-if="form.kind === 'bp'" class="bp-fields">
