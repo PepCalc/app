@@ -294,7 +294,7 @@
       "name": "Cagrilintide",
       "aliases": ["Cagri"],
       "kind": "single",
-      "summary": "Investigational long-acting amylin analogue; studied once-weekly with semaglutide.",
+      "summary": "Long-acting amylin analogue; approved once-weekly only with semaglutide, as Glemway (CagriSema).",
       "vialUnit": "mg",
       "defaultDoseUnit": "mg",
       "vialSizes": {
@@ -912,6 +912,110 @@
       ],
       "pk": null,
       "pkUnavailableReason": "No human pharmacokinetic data for the blend or its components. You can enter your own half-life on a shelf vial."
+    },
+    {
+      "id": "cagrisema",
+      "name": "CagriSema",
+      "aliases": ["Glemway", "Cagrilintide + semaglutide", "Cagri-Sema"],
+      "kind": "blend",
+      "popular": true,
+      "summary": "Cagrilintide and semaglutide, 1:1 by mass. Approved as Glemway, a Novo Nordisk pen; vendor vials are unapproved.",
+      "vialUnit": "mg",
+      "defaultDoseUnit": "mg",
+      "vialSizes": {
+        "values": [10, 20],
+        "unit": "mg",
+        "source": {
+          "kind": "community",
+          "citation": "Common vendor compositions: cagrilintide 5 mg + semaglutide 5 mg (10 mg), or 10 mg + 10 mg (20 mg), matching Glemway's 1:1 ratio"
+        }
+      },
+      "diluentMl": {
+        "values": [1, 2, 3],
+        "source": {
+          "kind": "community",
+          "citation": "Common reconstitution volumes"
+        }
+      },
+      "doses": {
+        "values": [0.5, 1, 2, 3.4, 4.8],
+        "unit": "mg",
+        "source": {
+          "kind": "trial",
+          "citation": "Glemway (CagriSema) escalation doses in mg of each medicine, doubled here to total blend mg: 0.25, 0.5, 1, 1.7 and 2.4 mg of each (Novo Nordisk press release, Dec 2026; REDEFINE 1, N Engl J Med 2025)",
+          "url": "https://doi.org/10.1056/NEJMoa2502081"
+        }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.5,
+            "to": 1.8
+          },
+          {
+            "from": 2,
+            "to": 3.2
+          },
+          {
+            "from": 3.4,
+            "to": 4.6
+          },
+          {
+            "from": 4.8,
+            "to": 4.8
+          }
+        ],
+        "sources": [
+          {
+            "kind": "trial",
+            "citation": "Glemway (CagriSema) escalation doses in mg of each medicine, doubled here to total blend mg: 0.25, 0.5, 1, 1.7 and 2.4 mg of each (Novo Nordisk press release, Dec 2026; REDEFINE 1, N Engl J Med 2025)",
+            "url": "https://doi.org/10.1056/NEJMoa2502081"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group the escalation doses"
+          }
+        ]
+      },
+      "components": [
+        {
+          "name": "Cagrilintide",
+          "amountMg": 5,
+          "peptideId": "cagrilintide"
+        },
+        {
+          "name": "Semaglutide",
+          "amountMg": 5,
+          "peptideId": "semaglutide"
+        }
+      ],
+      "pk": {
+        "halfLifeHours": 168,
+        "tmaxHours": 56,
+        "notes": "Both components last about a week: semaglutide half-life about 168 h, cagrilintide 159 to 195 h. The curve follows semaglutide (168 h, peak 56 h) and counts total mg of the blend.",
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "WEGOVY (semaglutide) US prescribing information, section 12.3",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b"
+          },
+          {
+            "kind": "trial",
+            "citation": "Clinical Pharmacokinetics of Semaglutide: A Systematic Review (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11215664/"
+          },
+          {
+            "kind": "trial",
+            "citation": "Enebo et al., cagrilintide phase 1b, Lancet 2021",
+            "url": "https://doi.org/10.1016/S0140-6736(21)00845-X"
+          },
+          {
+            "kind": "model",
+            "citation": "One curve for both components; the semaglutide values are used"
+          }
+        ]
+      }
     },
     {
       "id": "mots-c",

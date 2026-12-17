@@ -104,6 +104,7 @@ describe('peptides.json', () => {
   it('lists the popular peptides in alphabetical order', () => {
     expect(popularPeptides.map((p) => p.name)).toEqual([
       'BPC-157',
+      'CagriSema',
       'GHK-Cu',
       'GLOW',
       'KLOW',

@@ -1,0 +1,1 @@
+Adds Glemway (CagriSema) support: a CagriSema blend with label doses and level estimates.
