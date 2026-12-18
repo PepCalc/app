@@ -197,6 +197,28 @@
     backdrop-filter: var(--pc-glass-blur);
   }
 
+  /* On phones a dialog keeps a slim edge, so forms get the width. */
+  @media (max-width: 599px) {
+    .v-dialog > .v-overlay__content {
+      margin: 8px;
+      width: calc(100% - 16px);
+      max-width: calc(100% - 16px);
+      max-height: calc(100% - 16px);
+    }
+
+    .v-dialog > .v-overlay__content > .v-card > .v-card-item {
+      padding: 16px;
+    }
+
+    .v-dialog > .v-overlay__content > .v-card > .v-card-text {
+      padding-inline: 16px;
+    }
+
+    .v-dialog > .v-overlay__content > .v-card > .v-card-actions {
+      padding: 0 16px 16px;
+    }
+  }
+
   .v-dialog > .v-overlay__content > .v-card {
     border-radius: var(--pc-radius-xl);
     box-shadow: var(--pc-glass-sheen), var(--pc-shadow-lg);

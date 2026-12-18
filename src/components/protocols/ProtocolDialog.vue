@@ -27,6 +27,7 @@ import { fileDate, formatTimeOfDay, localCalendar, toEpochMs, weekdayName } from
 import { useProtocolsStore, type ProtocolProduct } from '@/stores/protocols'
 import { useShelfStore } from '@/stores/shelf'
 import ProjectionPanel from '@/components/charts/ProjectionPanel.vue'
+import MoreInfo from '@/components/common/MoreInfo.vue'
 import ScheduleEditor from './ScheduleEditor.vue'
 
 /**
@@ -296,9 +297,8 @@ function save() {
             </div>
           </fieldset>
 
-          <v-expand-transition>
+          <MoreInfo v-if="levels" label="Projected levels" lazy>
             <ProjectionPanel
-              v-if="levels"
               :source="levels.peptide"
               :override="levels.pk?.userSupplied ? levels.pk.params : null"
               :dose-times="projectionDoseTimes"
@@ -307,7 +307,7 @@ function save() {
               :history="levels.history"
               :unit-label="unitLabel(levels.unit)"
             />
-          </v-expand-transition>
+          </MoreInfo>
           <v-text-field v-model="form.notes" label="Notes (optional)" />
         </v-form>
       </v-card-text>

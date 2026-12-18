@@ -38,7 +38,7 @@ const now = useNow()
 const params = computed<PkParameters | null>(() => props.override ?? props.source?.pk ?? null)
 const userSupplied = computed(() => props.override !== null)
 const description = computed(() => {
-  if (props.amount === null) return 'Percent of steady peak. Log a dose to see amounts.'
+  if (props.amount === null) return ''
   const startsLower = /^[a-z0-9]/.test(props.scheduleLabel)
   const sep = startsLower ? ' ' : ', '
   return `At ${formatAmount(props.amount, props.unitLabel)}${sep}${props.scheduleLabel}.`
@@ -51,10 +51,7 @@ const description = computed(() => {
     class="projection-panel pc-stack"
     aria-label="Projected levels"
   >
-    <div>
-      <p class="pc-eyebrow">Projected levels</p>
-      <p class="text-body-small pc-muted">{{ description }}</p>
-    </div>
+    <p v-if="description" class="text-body-small pc-muted">{{ description }}</p>
     <div class="d-flex flex-wrap ga-2 align-center">
       <span class="pc-badge pc-badge--brand pc-num"
         >half-life {{ formatHours(params.halfLifeHours) }}</span

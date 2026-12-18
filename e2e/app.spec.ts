@@ -13,7 +13,11 @@ async function pickFromMore(page: Page, name: string) {
   await page.getByRole('option', { name: /More \/ Custom/ }).click()
   const dialog = page.getByRole('dialog').filter({ hasText: 'More & Custom' })
   await dialog.getByRole('textbox', { name: 'Search peptides' }).fill(name)
-  await dialog.locator('.v-list-item').filter({ hasText: name }).first().click()
+  await dialog
+    .locator('.v-list-item')
+    .filter({ hasText: new RegExp(`^\\s*${name}`) })
+    .first()
+    .click()
   await expect(dialog).toBeHidden()
 }
 
@@ -335,6 +339,7 @@ test('projects levels while setting a protocol, then draws them on its page', as
   await page.getByRole('link', { name: /^BPC-157/ }).click()
   await page.getByRole('button', { name: 'Add a schedule' }).click()
   const bpcDialog = page.getByRole('dialog').filter({ hasText: 'Add a protocol' })
+  await bpcDialog.getByRole('button', { name: 'Projected levels' }).click()
   await expect(bpcDialog.getByText('No human pharmacokinetic data', { exact: false })).toBeVisible()
   await expect(bpcDialog.getByRole('region', { name: 'Projected levels' })).toBeHidden()
   await bpcDialog.getByRole('button', { name: 'Cancel' }).click()
@@ -350,6 +355,7 @@ test('projects levels while setting a protocol, then draws them on its page', as
   await dialog.getByLabel('Every', { exact: true }).fill('7')
   await dialog.locator('.v-select').filter({ hasText: 'Unit' }).click()
   await page.getByRole('option', { name: 'days', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Projected levels' }).click()
   await expect(panel.getByText('At 0.25 mg weekly.')).toBeVisible()
   await expect(panel.getByRole('img', { name: /Projected levels\. Steady by/ })).toBeVisible()
   await expect(panel.getByText('Prescribing label')).toBeHidden()
