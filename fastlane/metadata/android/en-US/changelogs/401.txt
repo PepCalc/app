@@ -1,0 +1,1 @@
+Enabled R8 optimized resource shrinking on Android for smaller builds and lower memory usage.
