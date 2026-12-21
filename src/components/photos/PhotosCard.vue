@@ -83,7 +83,6 @@ function view(photo: PhotoRow) {
 <template>
   <v-card>
     <v-card-item>
-      <p class="pc-eyebrow">For your eyes only</p>
       <v-card-title>Progress photos</v-card-title>
     </v-card-item>
     <v-card-text class="pc-stack">

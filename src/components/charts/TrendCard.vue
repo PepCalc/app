@@ -11,7 +11,7 @@ import {
 } from '@/domain/glucose'
 import { fromKg } from '@/domain/bodyUnits'
 import { spreadEvenly, valueAt } from '@/domain/photos'
-import { rangeWindow, usefulRanges, type Range } from '@/domain/range'
+import { RANGES, rangeWindow, type Range } from '@/domain/range'
 import { useJournalStore } from '@/stores/journal'
 import { usePhotosStore } from '@/stores/photos'
 import { useChartColors } from '@/composables/useChartColors'
@@ -277,14 +277,6 @@ const hasMore = computed(
 const range = ref<Range | null>('All')
 const chartWindow = ref<{ start: number; end: number } | null>(null)
 
-const firstAt = computed(() => {
-  const a = chart.value.points[0]?.at
-  const b = chart.value.secondary?.points[0]?.at
-  if (a !== undefined && b !== undefined) return Math.min(a, b)
-  return a ?? b ?? null
-})
-const ranges = computed(() => usefulRanges(firstAt.value, now.value))
-
 watch(mode, () => {
   range.value = 'All'
   chartWindow.value = null
@@ -294,8 +286,7 @@ watch(now, (t) => {
   if (range.value) chartWindow.value = rangeWindow(range.value, t)
 })
 
-function selectRange(next: Range | null | undefined) {
-  if (!next) return
+function selectRange(next: Range) {
   range.value = next
   chartWindow.value = rangeWindow(next, now.value)
 }
@@ -339,56 +330,64 @@ const nothingInRange = computed(() => {
       </template>
     </v-card-item>
     <v-card-text class="pc-stack">
-      <div v-if="MEASURES.length > 1" class="trend-controls">
+      <div v-if="MEASURES.length > 1" class="trend-measures">
         <p :id="labelId" class="d-sr-only">Measure</p>
-        <v-btn-toggle
+        <v-chip-group
           v-model="mode"
           role="group"
           mandatory
-          density="comfortable"
+          selected-class="trend-measure--active"
           :aria-labelledby="labelId"
-          class="pc-toggle-wrap"
         >
-          <v-btn v-for="m in MEASURES" :key="m.value" :value="m.value">{{ m.label }}</v-btn>
-        </v-btn-toggle>
+          <v-chip
+            v-for="m in MEASURES"
+            :key="m.value"
+            :value="m.value"
+            :aria-pressed="mode === m.value"
+            tag="button"
+            variant="outlined"
+          >
+            {{ m.label }}
+          </v-chip>
+        </v-chip-group>
       </div>
-      <div v-if="ranges.length > 1 || canPin || canDoses" class="trend-controls trend-range-row">
-        <div v-if="ranges.length > 1" class="trend-range">
-          <p :id="rangeLabelId" class="d-sr-only">Range</p>
-          <v-btn-toggle
-            :model-value="range"
-            role="group"
-            mandatory
-            density="comfortable"
-            :aria-labelledby="rangeLabelId"
-            class="pc-toggle-wrap"
-            @update:model-value="selectRange"
+      <div class="trend-range-bar">
+        <p :id="rangeLabelId" class="d-sr-only">Range</p>
+        <div role="group" :aria-labelledby="rangeLabelId" class="trend-segments">
+          <button
+            v-for="r in RANGES"
+            :key="r"
+            type="button"
+            class="trend-segment"
+            :class="{ 'trend-segment--active': range === r }"
+            :aria-pressed="range === r"
+            @click="selectRange(r)"
           >
-            <v-btn v-for="r in ranges" :key="r" :value="r" :aria-pressed="range === r">
-              {{ r }}
-            </v-btn>
-          </v-btn-toggle>
+            {{ r }}
+          </button>
         </div>
-        <div v-if="canPin || canDoses" class="trend-toggles">
-          <v-btn
-            v-if="canPin"
-            :prepend-icon="mdiImageOutline"
-            :variant="showPhotos ? 'tonal' : 'outlined'"
-            :aria-pressed="showPhotos"
-            @click="showPhotos = !showPhotos"
-          >
-            Photos
-          </v-btn>
-          <v-btn
-            v-if="canDoses"
-            :prepend-icon="mdiNeedle"
-            :variant="showDoses ? 'tonal' : 'outlined'"
-            :aria-pressed="showDoses"
-            @click="showDoses = !showDoses"
-          >
-            Doses
-          </v-btn>
-        </div>
+      </div>
+      <div v-if="canPin || canDoses" class="trend-toggles">
+        <v-btn
+          v-if="canPin"
+          size="small"
+          :prepend-icon="mdiImageOutline"
+          :variant="showPhotos ? 'tonal' : 'outlined'"
+          :aria-pressed="showPhotos"
+          @click="showPhotos = !showPhotos"
+        >
+          Photos
+        </v-btn>
+        <v-btn
+          v-if="canDoses"
+          size="small"
+          :prepend-icon="mdiNeedle"
+          :variant="showDoses ? 'tonal' : 'outlined'"
+          :aria-pressed="showDoses"
+          @click="showDoses = !showDoses"
+        >
+          Doses
+        </v-btn>
       </div>
       <div v-if="isDoseMeasure && showDoses && pick">
         <p :id="pickId" class="pc-label">Doses of</p>
@@ -446,22 +445,54 @@ const nothingInRange = computed(() => {
 </template>
 
 <style scoped>
-.trend-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+.trend-measures {
+  margin-inline: -4px;
 }
 
-.trend-range-row {
-  justify-content: space-between;
+.trend-measures :deep(.trend-measure--active) {
+  background-color: var(--pc-brand-soft);
+  border-color: var(--pc-brand);
+  color: var(--pc-brand-strong);
+}
+
+.trend-segments {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--pc-radius-pill);
+  background-color: var(--pc-surface-2);
+  border: 1px solid var(--pc-divider);
+}
+
+.trend-segment {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--pc-text-2);
+  font-family: var(--pc-font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--pc-radius-pill);
+  cursor: pointer;
+  transition:
+    background-color var(--pc-dur-fast) var(--pc-ease-standard),
+    color var(--pc-dur-fast) var(--pc-ease-standard),
+    box-shadow var(--pc-dur-fast) var(--pc-ease-standard);
+}
+
+.trend-segment--active {
+  background-color: var(--pc-surface);
+  color: var(--pc-text-1);
+  box-shadow: var(--pc-shadow-sm);
 }
 
 .trend-toggles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-inline-start: auto;
+  gap: 8px;
 }
 </style>

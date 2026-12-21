@@ -44,10 +44,7 @@ const doseTimes = computed(() => shelf.draws.map((d) => toEpochMs(d.takenAt)))
 <template>
   <div class="pc-page">
     <header class="page-header mb-4">
-      <div>
-        <p class="pc-eyebrow">Over time</p>
-        <h1 class="pc-display text-headline-large">Progress</h1>
-      </div>
+      <h1 class="pc-display text-headline-large">Progress</h1>
       <v-btn
         v-if="hasAnything"
         variant="tonal"

@@ -422,7 +422,6 @@ async function deleteProtocol(p: ProtocolRow) {
 
           <v-card v-if="protocol">
             <v-card-item>
-              <p class="pc-eyebrow">Reminder</p>
               <v-card-title>Dose reminder</v-card-title>
             </v-card-item>
             <v-card-text class="pc-stack">

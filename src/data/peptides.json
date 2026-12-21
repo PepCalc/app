@@ -941,9 +941,9 @@
         "values": [0.5, 1, 2, 3.4, 4.8],
         "unit": "mg",
         "source": {
-          "kind": "trial",
-          "citation": "Glemway (CagriSema) escalation doses in mg of each medicine, doubled here to total blend mg: 0.25, 0.5, 1, 1.7 and 2.4 mg of each (Novo Nordisk press release, Dec 2026; REDEFINE 1, N Engl J Med 2025)",
-          "url": "https://doi.org/10.1056/NEJMoa2502081"
+          "kind": "label",
+          "citation": "GLEMWAY (semaglutide and cagrilintide) US prescribing information, section 2.1 (revised 12/2026); doses of each medicine doubled to total blend mg",
+          "url": "https://www.novo-pi.com/glemway.pdf"
         }
       },
       "doseRanges": {
@@ -968,13 +968,13 @@
         ],
         "sources": [
           {
-            "kind": "trial",
-            "citation": "Glemway (CagriSema) escalation doses in mg of each medicine, doubled here to total blend mg: 0.25, 0.5, 1, 1.7 and 2.4 mg of each (Novo Nordisk press release, Dec 2026; REDEFINE 1, N Engl J Med 2025)",
-            "url": "https://doi.org/10.1056/NEJMoa2502081"
+            "kind": "label",
+            "citation": "GLEMWAY (semaglutide and cagrilintide) US prescribing information, section 2.1 (revised 12/2026); doses of each medicine doubled to total blend mg",
+            "url": "https://www.novo-pi.com/glemway.pdf"
           },
           {
             "kind": "model",
-            "citation": "Ranges group the escalation doses"
+            "citation": "Ranges group the label's escalation doses"
           }
         ]
       },
@@ -993,12 +993,12 @@
       "pk": {
         "halfLifeHours": 168,
         "tmaxHours": 56,
-        "notes": "Both components last about a week: semaglutide half-life about 168 h, cagrilintide 159 to 195 h. The curve follows semaglutide (168 h, peak 56 h) and counts total mg of the blend.",
+        "notes": "Both components have an elimination half-life of about 1 week and reach peak concentration 1 to 3 days post dose (Glemway US label, section 12.3). The curve follows semaglutide (168 h, peak 56 h) and counts total mg of the blend.",
         "sources": [
           {
             "kind": "label",
-            "citation": "WEGOVY (semaglutide) US prescribing information, section 12.3",
-            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b"
+            "citation": "GLEMWAY (semaglutide and cagrilintide) US prescribing information, section 12.3 (revised 12/2026)",
+            "url": "https://www.novo-pi.com/glemway.pdf"
           },
           {
             "kind": "trial",

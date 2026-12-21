@@ -197,13 +197,37 @@
     backdrop-filter: var(--pc-glass-blur);
   }
 
+  /* Keep dialogs clear of the status bar, notch, and home indicator on phones and tablets. */
+  .v-dialog:not(.v-bottom-sheet) > .v-overlay__content {
+    margin: calc(24px + var(--safe-area-inset-top, env(safe-area-inset-top)))
+      calc(24px + var(--safe-area-inset-right, env(safe-area-inset-right)))
+      calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))
+      calc(24px + var(--safe-area-inset-left, env(safe-area-inset-left)));
+    max-height: calc(
+      100% - 48px - var(--safe-area-inset-top, env(safe-area-inset-top)) -
+        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+  }
+
   /* On phones a dialog keeps a slim edge, so forms get the width. */
   @media (max-width: 599px) {
-    .v-dialog > .v-overlay__content {
-      margin: 8px;
-      width: calc(100% - 16px);
-      max-width: calc(100% - 16px);
-      max-height: calc(100% - 16px);
+    .v-dialog:not(.v-bottom-sheet) > .v-overlay__content {
+      margin: calc(8px + var(--safe-area-inset-top, env(safe-area-inset-top)))
+        calc(8px + var(--safe-area-inset-right, env(safe-area-inset-right)))
+        calc(8px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))
+        calc(8px + var(--safe-area-inset-left, env(safe-area-inset-left)));
+      width: calc(
+        100% - 16px - var(--safe-area-inset-left, env(safe-area-inset-left)) -
+          var(--safe-area-inset-right, env(safe-area-inset-right))
+      );
+      max-width: calc(
+        100% - 16px - var(--safe-area-inset-left, env(safe-area-inset-left)) -
+          var(--safe-area-inset-right, env(safe-area-inset-right))
+      );
+      max-height: calc(
+        100% - 16px - var(--safe-area-inset-top, env(safe-area-inset-top)) -
+          var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+      );
     }
 
     .v-dialog > .v-overlay__content > .v-card > .v-card-item {

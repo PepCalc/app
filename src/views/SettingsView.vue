@@ -375,14 +375,12 @@ const formatMb = (bytes: number | null) =>
 <template>
   <div class="pc-page settings">
     <header class="mb-4">
-      <p class="pc-eyebrow">Preferences</p>
       <h1 class="pc-display text-headline-large">Settings</h1>
     </header>
 
     <div class="settings-grid">
       <v-card>
         <v-card-item>
-          <p class="pc-eyebrow">Display</p>
           <v-card-title>Appearance and defaults</v-card-title>
         </v-card-item>
         <v-card-text class="pc-stack">
@@ -574,7 +572,6 @@ const formatMb = (bytes: number | null) =>
 
       <v-card>
         <v-card-item>
-          <p class="pc-eyebrow">Reminders</p>
           <v-card-title>Dose reminders</v-card-title>
         </v-card-item>
         <v-card-text class="pc-stack">
@@ -626,7 +623,6 @@ const formatMb = (bytes: number | null) =>
 
       <v-card>
         <v-card-item>
-          <p class="pc-eyebrow">Your data</p>
           <v-card-title>Backup and restore</v-card-title>
         </v-card-item>
         <v-card-text class="pc-stack">
@@ -684,7 +680,6 @@ const formatMb = (bytes: number | null) =>
 
       <v-card id="install">
         <v-card-item>
-          <p class="pc-eyebrow">Install</p>
           <v-card-title>Add to Home Screen</v-card-title>
         </v-card-item>
         <v-card-text class="pc-stack">

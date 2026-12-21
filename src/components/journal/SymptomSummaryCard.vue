@@ -56,8 +56,7 @@ function timingText(s: SymptomSummary): string {
 <template>
   <v-card>
     <v-card-item>
-      <p class="pc-eyebrow">Side effects</p>
-      <v-card-title>How you’ve felt</v-card-title>
+      <v-card-title>Summary</v-card-title>
     </v-card-item>
     <v-card-text class="pc-stack">
       <div>

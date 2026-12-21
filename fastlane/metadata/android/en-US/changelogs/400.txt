@@ -1,0 +1,1 @@
+Updated CagriSema (Glemway) dosing and pharmacokinetic sources from the FDA prescribing information. Fixed the More & Custom peptide dialog being hidden behind the Android status bar. Added a dedicated 1M, 3M, 6M, 1Y, All range bar to Progress trends, separated from measure chips, and removed redundant UI labels.

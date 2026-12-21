@@ -179,7 +179,6 @@ async function remove() {
   <v-dialog v-model="open" max-width="520" scrollable :aria-labelledby="titleId">
     <v-card>
       <v-card-item>
-        <p class="pc-eyebrow">{{ draw ? 'Edit' : 'Log' }}</p>
         <v-card-title :id="titleId">{{ draw ? 'Edit draw' : 'Log a draw' }}</v-card-title>
         <v-card-subtitle v-if="vial && !showVialSelect">{{
           shelf.displayName(vial)

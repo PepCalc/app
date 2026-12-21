@@ -186,7 +186,6 @@ function submitBlend() {
   <v-dialog v-model="open" max-width="640" scrollable>
     <v-card class="picker">
       <v-card-item>
-        <p class="pc-eyebrow">Peptides</p>
         <v-card-title>More &amp; Custom</v-card-title>
       </v-card-item>
 

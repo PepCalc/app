@@ -61,13 +61,14 @@ async function mountWithWeights(daysAgo: number[]) {
   return wrapper
 }
 
-describe('TrendCard range chips', () => {
-  it('1. offers 1M, 3M, 6M and All with 7 months of weights, and presses All by default', async () => {
+describe('TrendCard range segments', () => {
+  it('1. offers 1M, 3M, 6M, 1Y and All, and presses All by default', async () => {
     const wrapper = await mountWithWeights([210, 120, 60, 10])
     const group = wrapper.get('[role="group"][aria-labelledby]')
     const buttons = group.findAll('button')
-    expect(buttons.map((b) => b.text())).toEqual(['1M', '3M', '6M', 'All'])
+    expect(buttons.map((b) => b.text())).toEqual(['1M', '3M', '6M', '1Y', 'All'])
     expect(buttons.map((b) => b.attributes('aria-pressed'))).toEqual([
+      'false',
       'false',
       'false',
       'false',
@@ -84,7 +85,7 @@ describe('TrendCard range chips', () => {
     expect(btn3m.attributes('aria-pressed')).toBe('true')
   })
 
-  it('3. unpresses every chip when BodyChart emits a different window', async () => {
+  it('3. unpresses every segment when BodyChart emits a different window', async () => {
     const wrapper = await mountWithWeights([210, 10])
     const btn3m = wrapper.findAll('button').find((b) => b.text() === '3M')!
     await btn3m.trigger('click')
@@ -98,11 +99,12 @@ describe('TrendCard range chips', () => {
 
     const group = wrapper.get('[role="group"][aria-labelledby]')
     const pressed = group.findAll('button').map((b) => b.attributes('aria-pressed'))
-    expect(pressed).toEqual(['false', 'false', 'false', 'false'])
+    expect(pressed).toEqual(['false', 'false', 'false', 'false', 'false'])
   })
 
-  it('4. hides the Range group when there are only 3 weeks of data', async () => {
+  it('4. still offers the fixed ranges even with 3 weeks of data', async () => {
     const wrapper = await mountWithWeights([21, 7])
-    expect(wrapper.findAll('[role="group"]')).toHaveLength(0)
+    const group = wrapper.get('[role="group"][aria-labelledby]')
+    expect(group.findAll('button').map((b) => b.text())).toEqual(['1M', '3M', '6M', '1Y', 'All'])
   })
 })

@@ -34,6 +34,7 @@ test('shows the popular peptides alphabetically, then More / Custom with search 
   const titles = options.map((t) => t.split('\n')[0]!.trim())
   expect(titles).toEqual([
     'BPC-157',
+    'CagriSema',
     'GHK-Cu',
     'GLOW',
     'KLOW',
