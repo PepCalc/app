@@ -31,4 +31,11 @@ describe('Dose reminders on Android', () => {
     const iconName = match![1]!
     expect(existsSync(join('android/app/src/main/res/drawable', `${iconName}.xml`))).toBe(true)
   })
+
+  it('keeps Capacitor runtime annotations and PluginHandle fields under R8', () => {
+    const proguard = readFileSync('android/app/proguard-rules.pro', 'utf8')
+    expect(proguard).toContain('-keep class com.getcapacitor.annotation.** { *; }')
+    expect(proguard).toContain('-keep class com.getcapacitor.PluginMethod { *; }')
+    expect(proguard).toContain('private com.getcapacitor.annotation.CapacitorPlugin pluginAnnotation;')
+  })
 })

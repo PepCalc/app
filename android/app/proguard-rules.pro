@@ -23,3 +23,17 @@
 # Capacitor's own rules keep every @CapacitorPlugin class and its @PluginMethod methods, which
 # covers the app's plugins. Annotations are read at run time.
 -keepattributes *Annotation*
+
+# R8 full mode treats unkept @interface types as uninstantiated and constant-folds fields of those
+# types (such as PluginHandle.pluginAnnotation) to null. That strips Bridge.getPermissionStates()
+# and Plugin.getPermissionStringsForAliases(), breaking LocalNotifications permission checks and
+# requests in release builds. Keep Capacitor's annotation types, PermissionState, and the
+# PluginHandle fields that hold them.
+-keep class com.getcapacitor.annotation.** { *; }
+-keep class com.getcapacitor.PluginMethod { *; }
+-keep class com.getcapacitor.NativePlugin { *; }
+-keep enum com.getcapacitor.PermissionState { *; }
+-keepclassmembers class com.getcapacitor.PluginHandle {
+    private com.getcapacitor.annotation.CapacitorPlugin pluginAnnotation;
+    private com.getcapacitor.NativePlugin legacyPluginAnnotation;
+}
