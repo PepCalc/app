@@ -52,6 +52,9 @@ describe('peptides.json', () => {
         expect(p.kind).toBe('single')
         expect(areCompatible(p.vialUnit, 'mg')).toBe(true)
       }
+      if (p.nasalDiluentMl) {
+        expect(p.routes).toContain('nasal')
+      }
     },
   )
 
@@ -78,6 +81,8 @@ describe('peptides.json', () => {
       'Eloralintide',
       'NAD+',
       'Ipamorelin',
+      'SS-31',
+      'N-Acetyl Semax Amidate',
     ]) {
       expect(names).toContain(name)
     }
@@ -143,6 +148,12 @@ describe('peptides.json', () => {
     expect(matchSinglePeptide('ghk-cu')?.id).toBe('ghk-cu')
     expect(matchSinglePeptide('Copper tripeptide-3')?.id).toBe('ahk-cu')
     expect(matchSinglePeptide('LY3841136')?.id).toBe('eloralintide')
+    expect(matchSinglePeptide('SS31')?.id).toBe('ss-31')
+    expect(matchSinglePeptide('Elamipretide')?.id).toBe('ss-31')
+    expect(matchSinglePeptide('MOTSc')?.id).toBe('mots-c')
+    expect(matchSinglePeptide('NAD')?.id).toBe('nad-plus')
+    expect(matchSinglePeptide('NA Semax Amidate')?.id).toBe('n-acetyl-semax-amidate')
+    expect(findPeptide('n-acetyl-semax-amidate')?.id).not.toBe(findPeptide('semax')?.id)
     expect(matchSinglePeptide('GLOW')).toBeUndefined()
   })
 })

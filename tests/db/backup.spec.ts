@@ -62,7 +62,7 @@ describe('backup schedules (v6 -> v7)', () => {
     expect(parsed.protocols[1]?.schedule).toEqual({ kind: 'asNeeded' })
   })
 
-  it('round-trips every schedule kind, plannedDose, course, and site in version 8', async () => {
+  it('round-trips every schedule kind, plannedDose, course, route, and site in version 9', async () => {
     const rows: ProtocolRow[] = [
       {
         id: 'p1',
@@ -71,6 +71,7 @@ describe('backup schedules (v6 -> v7)', () => {
         schedule: { kind: 'interval', everyHours: 168 },
         plannedDose: { value: 0.5, unit: 'mg' },
         course: { startOn: '2026-11-02', weeks: 8 },
+        route: 'subq',
         site: 'abdomen-left',
         siteMode: 'fixed',
         notes: 'interval',
@@ -90,6 +91,7 @@ describe('backup schedules (v6 -> v7)', () => {
         },
         plannedDose: { value: 250, unit: 'mcg' },
         course: null,
+        route: 'im',
         site: 'glute-left',
         siteMode: 'rotate',
         notes: '',
@@ -98,11 +100,12 @@ describe('backup schedules (v6 -> v7)', () => {
       },
       {
         id: 'p3',
-        key: 'cjc-1295',
-        name: 'CJC-1295',
+        key: 'n-acetyl-semax-amidate',
+        name: 'N-Acetyl Semax Amidate',
         schedule: { kind: 'weekly', days: [1, 3, 5], times: [{ hour: 8, minute: 0 }] },
-        plannedDose: null,
+        plannedDose: { value: 200, unit: 'mcg' },
         course: null,
+        route: 'nasal',
         site: null,
         siteMode: null,
         notes: '',
@@ -122,6 +125,7 @@ describe('backup schedules (v6 -> v7)', () => {
         },
         plannedDose: null,
         course: { startOn: '2026-11-16', weeks: 4 },
+        route: 'subq',
         site: 'glute-right',
         siteMode: 'rotate',
         notes: '',
@@ -135,6 +139,7 @@ describe('backup schedules (v6 -> v7)', () => {
         schedule: { kind: 'asNeeded' },
         plannedDose: null,
         course: null,
+        route: 'subq',
         site: null,
         siteMode: null,
         notes: '',
@@ -146,7 +151,7 @@ describe('backup schedules (v6 -> v7)', () => {
 
     const json = JSON.stringify(await exportBackup(db, fixedClock))
     const parsed = parseBackup(json)
-    expect(parsed.version).toBe(8)
+    expect(parsed.version).toBe(9)
     expect(parsed.protocols).toHaveLength(5)
 
     const other = createDatabase(`backup-restore-${++counter}`)
@@ -213,9 +218,92 @@ describe('backup schedules (v6 -> v7)', () => {
       settings: [],
     }
     const parsed = parseBackup(JSON.stringify(v7))
+    expect(parsed.vials[0]!.route).toBe('subq')
+    expect(parsed.draws[0]!.route).toBe('subq')
     expect(parsed.draws[0]!.site).toBeNull()
+    expect(parsed.protocols[0]!.route).toBe('subq')
     expect(parsed.protocols[0]!.site).toBeNull()
     expect(parsed.protocols[0]!.siteMode).toBeNull()
+  })
+
+  it('rejects incompatible route and site combinations in version 9', () => {
+    const base = {
+      format: 'pepcalc-backup',
+      version: 9,
+      exportedAt: '2026-11-16T12:00:00.000Z',
+      vials: [
+        {
+          id: 'v1',
+          peptideId: 'n-acetyl-semax-amidate',
+          name: 'N-Acetyl Semax Amidate',
+          kind: 'single',
+          route: 'nasal',
+          unit: 'mg',
+          amount: 10,
+          diluentMl: 10,
+          components: null,
+          typicalDose: null,
+          pkOverride: null,
+          reconstitutedAt: '2026-11-01T08:00:00.000Z',
+          status: 'active',
+          notes: '',
+          createdAt: '2026-11-01T08:00:00.000Z',
+          updatedAt: '2026-11-01T08:00:00.000Z',
+        },
+      ],
+      draws: [],
+      protocols: [],
+      measurements: [],
+      symptoms: [],
+      glucose: [],
+      vitals: [],
+      photos: [],
+      settings: [],
+    }
+    expect(() =>
+      parseBackup(
+        JSON.stringify({
+          ...base,
+          draws: [
+            {
+              id: 'd1',
+              vialId: 'v1',
+              takenAt: '2026-11-16T08:00:00.000Z',
+              dose: { value: 200, unit: 'mcg' },
+              volumeMl: 0.2,
+              syringeId: 'spray-0.1ml',
+              route: 'nasal',
+              site: 'abdomen-left',
+              notes: '',
+              createdAt: '2026-11-16T08:00:00.000Z',
+            },
+          ],
+        }),
+      ),
+    ).toThrow(/Draw 1/)
+    expect(() =>
+      parseBackup(
+        JSON.stringify({
+          ...base,
+          protocols: [
+            {
+              id: 'p1',
+              key: 'name:glutathione',
+              name: 'Glutathione',
+              schedule: { kind: 'asNeeded' },
+              plannedDose: null,
+              course: null,
+              route: 'im',
+              site: 'abdomen-left',
+              siteMode: 'rotate',
+              notes: '',
+              createdAt: '2026-11-01T08:00:00.000Z',
+              updatedAt: '2026-11-01T08:00:00.000Z',
+            },
+          ],
+        }),
+      ),
+    ).toThrow(/Protocol 1/)
   })
 
   it('refuses version 8 with an invalid schedule before anything is written', () => {
@@ -250,10 +338,10 @@ describe('backup schedules (v6 -> v7)', () => {
     expect(() => parseBackup(JSON.stringify(bad))).toThrow(/Protocol 1/)
   })
 
-  it('refuses a backup with version 9', () => {
-    const v9 = {
+  it('refuses a backup with version 10', () => {
+    const v10 = {
       format: 'pepcalc-backup',
-      version: 9,
+      version: 10,
       vials: [],
       draws: [],
       protocols: [],
@@ -264,7 +352,7 @@ describe('backup schedules (v6 -> v7)', () => {
       photos: [],
       settings: [],
     }
-    expect(() => parseBackup(JSON.stringify(v9))).toThrow(/newer version/)
+    expect(() => parseBackup(JSON.stringify(v10))).toThrow(/newer version/)
   })
 
   it('keeps reminder choices on restore while turning every reminder off', async () => {

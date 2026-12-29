@@ -173,4 +173,41 @@ describe('useCalculator', () => {
     expect(calc.state.doseValue).toBe(6.167)
     expect(calc.reading.value?.scaleValue).toBeCloseTo(37, 2)
   })
+
+  it('supports SS-31 50 mg, MOTS-c 40 mg, and NAD+ 1000 mg including 3 mL suggestion', () => {
+    const ss31 = useCalculator({ peptideId: 'ss-31', vialAmount: 50, diluentMl: 5, doseValue: 4 })
+    expect(ss31.reading.value?.scaleValue).toBeCloseTo(40, 9)
+
+    const motsc = useCalculator({ peptideId: 'mots-c', vialAmount: 40, diluentMl: 2, doseValue: 5 })
+    expect(motsc.reading.value?.scaleValue).toBeCloseTo(25, 9)
+
+    const nad = useCalculator({
+      peptideId: 'nad-plus',
+      vialAmount: 1000,
+      diluentMl: 10,
+      doseValue: 200,
+    })
+    expect(nad.reading.value?.fits).toBe(false)
+    expect(nad.betterSyringe.value?.id).toBe('luer-3ml')
+  })
+
+  it('switches N-Acetyl Semax Amidate to nasal spray, flags fractional sprays, and reverses sprays', () => {
+    const calc = useCalculator({ peptideId: 'n-acetyl-semax-amidate' })
+    expect(calc.availableRoutes.value).toEqual(['subq', 'nasal'])
+    expect(calc.state.vialAmount).toBe(10)
+
+    calc.actions.setRoute('nasal')
+    expect(calc.state.diluentMl).toBe(10)
+    calc.state.doseValue = 200
+    expect(calc.nasalReading.value?.sprays).toBeCloseTo(2, 9)
+    expect(calc.nasalReading.value?.dosePerSpray).toEqual({ value: 100, unit: 'mcg' })
+    expect(calc.warnings.value).toEqual([])
+
+    calc.state.doseValue = 250
+    expect(calc.warnings.value.map((w) => w.text).join(' ')).toMatch(/2 sprays = 200 mcg/)
+
+    calc.actions.setDrawMl(0.3)
+    expect(calc.state.doseValue).toBe(300)
+    expect(calc.nasalReading.value?.sprays).toBeCloseTo(3, 9)
+  })
 })

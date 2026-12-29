@@ -21,9 +21,10 @@ const props = withDefaults(
     componentDoses: ComponentDose[]
     betterSyringe: SyringeSpec | null
     dose: Quantity
+    route?: 'subq' | 'im'
     solutionColor?: SolutionColor
   }>(),
-  { solutionColor: 'clear' },
+  { route: 'subq', solutionColor: 'clear' },
 )
 
 const syringeId = defineModel<string>('syringeId', { required: true })
@@ -64,7 +65,7 @@ const syringeItems = syringeCatalog.syringes.map((s) => ({ title: s.label, value
           @click="$emit('share')"
         />
       </template>
-      <p class="pc-eyebrow">Draw</p>
+      <p class="pc-eyebrow">{{ route === 'im' ? 'IM draw' : 'Draw' }}</p>
       <EditableNumber
         class="draw-result__headline pc-num"
         data-testid="draw-headline"

@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue'
 import type { DrawRow } from '@/db/database'
-import { findSyringe, syringeCatalog } from '@/data'
+import { findPeptide, findSyringe, syringeCatalog } from '@/data'
+import {
+  DEFAULT_SPRAYER_ID,
+  findSprayer,
+  isSprayerId,
+  NASAL_SPRAYERS,
+  readNasalSpray,
+  sprayLabel,
+} from '@/domain/nasal'
 import { concentrationOf, drawVolumeMl } from '@/domain/reconstitution'
-import { INJECTION_SITES, SITE_LABELS, type InjectionSite } from '@/domain/sites'
+import {
+  isInjectableRoute,
+  ROUTE_LABELS,
+  routesForPeptide,
+  type AdministrationRoute,
+} from '@/domain/routes'
+import { isValidSiteForRoute, SITE_LABELS, sitesForRoute, type InjectionSite } from '@/domain/sites'
 import { readSyringe } from '@/domain/syringe'
 import { doseUnitsFor, formatQuantity, roundTo, unitLabel, type AmountUnit } from '@/domain/units'
 import { sameProductKey } from '@/domain/vials'
@@ -42,15 +56,25 @@ const saving = ref(false)
 
 const form = reactive({
   vialId: '',
+  route: 'subq' as AdministrationRoute,
   dose: '',
   unit: 'mg' as AmountUnit,
   syringeId: '',
+  sprayerId: DEFAULT_SPRAYER_ID,
   takenAt: '',
   site: null as InjectionSite | null,
   notes: '',
 })
 
 const vial = computed(() => shelf.vialById(form.vialId))
+const availableRoutes = computed<readonly AdministrationRoute[]>(() => {
+  const v = vial.value
+  if (!v) return ['subq']
+  const base = routesForPeptide(findPeptide(v.peptideId))
+  return base.includes(form.route) ? base : [...base, form.route]
+})
+const routeSites = computed(() => sitesForRoute(form.route))
+const showSites = computed(() => isInjectableRoute(form.route) && routeSites.value.length > 0)
 const showVialSelect = computed(
   () => props.draw === null && !props.vialId && shelf.activeVials.length > 1,
 )
@@ -64,7 +88,7 @@ const lastDrawn = computed(() =>
 
 const siteSuggestion = computed(() =>
   vial.value
-    ? protocols.nextSiteFor(sameProductKey(vial.value))
+    ? protocols.nextSiteFor(sameProductKey(vial.value), form.route)
     : { prefill: null, nextInRotation: null },
 )
 
@@ -72,10 +96,14 @@ function applyVialDefaults(targetVialId: string) {
   const chosen = shelf.vialById(targetVialId)
   if (!chosen) return
   const { dose, syringeId } = shelf.drawDefaultsFor(chosen)
+  form.route = chosen.route
   form.dose = dose ? String(dose.value) : ''
   form.unit = dose?.unit ?? doseUnitsFor(chosen.unit)[0]!
-  form.syringeId = syringeId ?? settings.defaultSyringeId
-  form.site = protocols.nextSiteFor(sameProductKey(chosen)).prefill
+  form.syringeId = syringeId && !isSprayerId(syringeId) ? syringeId : settings.defaultSyringeId
+  form.sprayerId = isSprayerId(syringeId) ? syringeId! : DEFAULT_SPRAYER_ID
+  form.site = isInjectableRoute(chosen.route)
+    ? protocols.nextSiteFor(sameProductKey(chosen), chosen.route).prefill
+    : null
 }
 
 // Reset from props each time the dialog opens, so an abandoned edit never leaks into the next.
@@ -85,9 +113,11 @@ watch(open, (isOpen) => {
   const d = props.draw
   if (d) {
     form.vialId = d.vialId
+    form.route = d.route
     form.dose = String(d.dose.value)
     form.unit = d.dose.unit
-    form.syringeId = d.syringeId
+    form.syringeId = isSprayerId(d.syringeId) ? settings.defaultSyringeId : d.syringeId
+    form.sprayerId = isSprayerId(d.syringeId) ? d.syringeId : DEFAULT_SPRAYER_ID
     form.takenAt = toLocalInputValue(d.takenAt)
     form.site = d.site ?? null
     form.notes = d.notes
@@ -95,14 +125,23 @@ watch(open, (isOpen) => {
   }
   const initialVialId = props.vialId ?? shelf.activeVials[0]?.id ?? ''
   form.vialId = initialVialId
+  form.route = 'subq'
   form.dose = ''
   form.unit = 'mg'
   form.syringeId = settings.defaultSyringeId
+  form.sprayerId = DEFAULT_SPRAYER_ID
   form.site = null
   applyVialDefaults(initialVialId)
   form.takenAt = toLocalInputValue(props.startAt !== undefined ? toIso(props.startAt) : nowIso())
   form.notes = ''
 })
+
+watch(
+  () => form.route,
+  (next) => {
+    if (!isValidSiteForRoute(form.site, next)) form.site = null
+  },
+)
 
 watch(
   () => form.vialId,
@@ -113,16 +152,30 @@ watch(
 )
 
 const doseValue = computed(() => Number.parseFloat(form.dose))
+const concentration = computed(() =>
+  vial.value
+    ? concentrationOf({ value: vial.value.amount, unit: vial.value.unit }, vial.value.diluentMl)
+    : null,
+)
 const volumeMl = computed(() => {
-  if (!vial.value || !(doseValue.value > 0)) return null
-  const c = concentrationOf(
-    { value: vial.value.amount, unit: vial.value.unit },
-    vial.value.diluentMl,
-  )
-  return drawVolumeMl({ value: doseValue.value, unit: form.unit }, c)
+  if (!concentration.value || !(doseValue.value > 0)) return null
+  return drawVolumeMl({ value: doseValue.value, unit: form.unit }, concentration.value)
 })
 const reading = computed(() =>
-  volumeMl.value === null ? null : readSyringe(volumeMl.value, findSyringe(form.syringeId)),
+  form.route !== 'nasal' && volumeMl.value !== null
+    ? readSyringe(volumeMl.value, findSyringe(form.syringeId))
+    : null,
+)
+const nasalReading = computed(() =>
+  form.route === 'nasal' && volumeMl.value !== null && concentration.value && vial.value
+    ? readNasalSpray(
+        volumeMl.value,
+        concentration.value,
+        vial.value.diluentMl,
+        form.unit,
+        findSprayer(form.sprayerId),
+      )
+    : null,
 )
 const unitItems = computed(() =>
   vial.value ? doseUnitsFor(vial.value.unit).map((u) => ({ title: unitLabel(u), value: u })) : [],
@@ -136,8 +189,9 @@ async function save() {
     takenAt: fromLocalInputValue(form.takenAt),
     dose: { value: doseValue.value, unit: form.unit },
     volumeMl: volumeMl.value,
-    syringeId: form.syringeId,
-    site: form.site,
+    syringeId: form.route === 'nasal' ? form.sprayerId : form.syringeId,
+    route: form.route,
+    site: showSites.value && isValidSiteForRoute(form.site, form.route) ? form.site : null,
     notes: form.notes.trim(),
   }
   try {
@@ -187,6 +241,20 @@ async function remove() {
       <v-card-text>
         <v-form class="pc-stack" @submit.prevent="save">
           <v-select v-if="showVialSelect" v-model="form.vialId" :items="vialItems" label="Vial" />
+          <div v-if="availableRoutes.length > 1">
+            <p class="pc-label">Administration</p>
+            <v-btn-toggle
+              v-model="form.route"
+              role="group"
+              mandatory
+              density="comfortable"
+              aria-label="Administration route"
+            >
+              <v-btn v-for="r in availableRoutes" :key="r" :value="r">
+                {{ ROUTE_LABELS[r] }}
+              </v-btn>
+            </v-btn-toggle>
+          </div>
           <div class="d-flex ga-3 align-start">
             <v-text-field
               v-model="form.dose"
@@ -200,12 +268,19 @@ async function remove() {
             <v-select v-model="form.unit" :items="unitItems" label="Unit" class="log-draw__unit" />
           </div>
           <v-select
+            v-if="form.route === 'nasal'"
+            v-model="form.sprayerId"
+            :items="NASAL_SPRAYERS.map((s) => ({ title: s.label, value: s.id }))"
+            label="Spray pump"
+          />
+          <v-select
+            v-else
             v-model="form.syringeId"
             :items="syringeCatalog.syringes.map((s) => ({ title: s.label, value: s.id }))"
             label="Syringe"
           />
           <v-text-field v-model="form.takenAt" label="Taken at" type="datetime-local" />
-          <fieldset class="log-draw__sites">
+          <fieldset v-if="showSites" class="log-draw__sites">
             <legend class="pc-label">Where (optional)</legend>
             <v-chip-group
               :model-value="form.site ?? undefined"
@@ -214,7 +289,7 @@ async function remove() {
               @update:model-value="form.site = ($event as InjectionSite | undefined) ?? null"
             >
               <v-chip
-                v-for="site in INJECTION_SITES"
+                v-for="site in routeSites"
                 :key="site"
                 :value="site"
                 :aria-pressed="form.site === site"
@@ -230,7 +305,13 @@ async function remove() {
             </p>
           </fieldset>
           <v-textarea v-model="form.notes" label="Notes (optional)" />
-          <div v-if="reading" class="pc-inset pa-3 pc-num" data-testid="log-draw-reading">
+          <div v-if="nasalReading" class="pc-inset pa-3 pc-num" data-testid="log-draw-reading">
+            Spray <strong>{{ sprayLabel(nasalReading.sprays) }}</strong> ({{
+              roundTo(nasalReading.volumeMl, 3)
+            }}
+            mL · {{ formatQuantity(nasalReading.dosePerSpray) }}/spray)
+          </div>
+          <div v-else-if="reading" class="pc-inset pa-3 pc-num" data-testid="log-draw-reading">
             Draw <strong>{{ roundTo(reading.scaleValue, 2) }} {{ reading.scaleUnit }}</strong> ({{
               roundTo(reading.volumeMl, 3)
             }}

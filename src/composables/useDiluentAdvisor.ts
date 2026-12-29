@@ -3,7 +3,16 @@ import { comfortCaps, injectionSiteConcerns } from '@/data'
 import type { BlendComponent } from '@/domain/blend'
 import type { CatalogPeptide } from '@/domain/catalog'
 import { adviseDiluent, shortlist, type DiluentAdvice } from '@/domain/diluent'
+import {
+  adviseNasalDiluent,
+  DEFAULT_SPRAYER_ID,
+  findSprayer,
+  shortlistNasal,
+  type NasalDiluentAdvice,
+  type NasalSprayerSpec,
+} from '@/domain/nasal'
 import { InvalidInputError } from '@/domain/reconstitution'
+import type { AdministrationRoute } from '@/domain/routes'
 import type { SyringeSpec } from '@/domain/syringe'
 import {
   areCompatible,
@@ -15,8 +24,9 @@ import {
   type Quantity,
 } from '@/domain/units'
 
-/** Most lyophilised research peptides ship in 3 mL vials. */
+/** Most lyophilised research peptides ship in 3 mL vials; nasal spray bottles default to 10 mL. */
 const DEFAULT_VIAL_CAPACITY_ML = 3
+const DEFAULT_BOTTLE_CAPACITY_ML = 10
 
 /** What is being mixed. The calculator owns it; the advisor only reads it. */
 export interface MixContext {
@@ -24,6 +34,12 @@ export interface MixContext {
   components: readonly BlendComponent[]
   vial: Quantity | null
   syringe: SyringeSpec
+  route?: AdministrationRoute
+  sprayer?: NasalSprayerSpec
+}
+
+function defaultCapacityMl(ctx: MixContext): number {
+  return (ctx.route ?? 'subq') === 'nasal' ? DEFAULT_BOTTLE_CAPACITY_ML : DEFAULT_VIAL_CAPACITY_ML
 }
 
 export interface AdvisorInput {
@@ -46,16 +62,18 @@ export function useDiluentAdvisor(context: MaybeRefOrGetter<MixContext>) {
     lowDose: null,
     highDose: null,
     doseUnit: 'mg',
-    vialCapacityMl: DEFAULT_VIAL_CAPACITY_ML,
+    vialCapacityMl: defaultCapacityMl(toValue(context)),
     selectedWaterMl: null,
   })
 
+  const isNasal = computed(() => (toValue(context).route ?? 'subq') === 'nasal')
   const doseUnits = computed(() => doseUnitsFor(toValue(context).vial?.unit ?? 'mg'))
 
   function reset(dose: Quantity | null) {
     state.lowDose = dose?.value ?? null
     state.highDose = null
     state.doseUnit = dose?.unit ?? doseUnits.value[0]!
+    state.vialCapacityMl = defaultCapacityMl(toValue(context))
     state.selectedWaterMl = null
   }
 
@@ -76,17 +94,31 @@ export function useDiluentAdvisor(context: MaybeRefOrGetter<MixContext>) {
   }
 
   const concerns = computed(() => {
+    if (isNasal.value) return []
     const { peptide, components, vial } = toValue(context)
     return injectionSiteConcerns(peptide, components, vial)
   })
 
-  const result = computed<{ advice: DiluentAdvice } | { error: string } | null>(() => {
-    const { vial, syringe } = toValue(context)
+  const result = computed<
+    { advice: DiluentAdvice } | { nasalAdvice: NasalDiluentAdvice } | { error: string } | null
+  >(() => {
+    const { vial, syringe, sprayer } = toValue(context)
     const a = state.lowDose
     const b = state.highDose ?? a
     if (!vial || !a || !b || !state.vialCapacityMl) return null
     const dose = (value: number): Quantity => ({ value, unit: state.doseUnit })
     try {
+      if (isNasal.value) {
+        return {
+          nasalAdvice: adviseNasalDiluent({
+            vial,
+            lowDose: dose(Math.min(a, b)),
+            highDose: dose(Math.max(a, b)),
+            sprayer: sprayer ?? findSprayer(DEFAULT_SPRAYER_ID),
+            bottleCapacityMl: state.vialCapacityMl,
+          }),
+        }
+      }
       return {
         advice: adviseDiluent({
           vial,
@@ -109,6 +141,9 @@ export function useDiluentAdvisor(context: MaybeRefOrGetter<MixContext>) {
   const advice = computed(() =>
     result.value && 'advice' in result.value ? result.value.advice : null,
   )
+  const nasalAdvice = computed(() =>
+    result.value && 'nasalAdvice' in result.value ? result.value.nasalAdvice : null,
+  )
   const error = computed(() =>
     result.value && 'error' in result.value ? result.value.error : null,
   )
@@ -117,16 +152,26 @@ export function useDiluentAdvisor(context: MaybeRefOrGetter<MixContext>) {
   const selected = computed(
     () => options.value.find((o) => o.waterMl === state.selectedWaterMl) ?? best.value,
   )
+  const nasalBest = computed(() => nasalAdvice.value?.ranked[0] ?? null)
+  const nasalOptions = computed(() => (nasalAdvice.value ? shortlistNasal(nasalAdvice.value) : []))
+  const nasalSelected = computed(
+    () => nasalOptions.value.find((o) => o.waterMl === state.selectedWaterMl) ?? nasalBest.value,
+  )
 
   return {
     state,
+    isNasal,
     doseUnits,
     concerns,
     advice,
+    nasalAdvice,
     error,
     best,
     options,
     selected,
+    nasalBest,
+    nasalOptions,
+    nasalSelected,
     actions: { reset, setDoseUnit, select },
   }
 }

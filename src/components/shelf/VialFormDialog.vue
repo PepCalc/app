@@ -4,6 +4,7 @@ import type { VialRow } from '@/db/database'
 import type { NewVial } from '@/db/repository'
 import { findPeptide } from '@/data'
 import { blendTotalMg } from '@/domain/blend'
+import { ROUTE_LABELS, routesForPeptide, type AdministrationRoute } from '@/domain/routes'
 import { doseUnitsFor, unitLabel, type AmountUnit } from '@/domain/units'
 import { fromLocalInputValue, toLocalInputValue } from '@/services/time'
 
@@ -13,6 +14,7 @@ const emit = defineEmits<{ save: [changes: Partial<NewVial>] }>()
 
 interface Form {
   name: string
+  route: AdministrationRoute
   amount: string
   unit: AmountUnit
   diluentMl: string
@@ -31,6 +33,7 @@ const form = reactive<Form>(blankForm())
 function blankForm(): Form {
   return {
     name: '',
+    route: 'subq',
     amount: '',
     unit: 'mg',
     diluentMl: '',
@@ -53,6 +56,7 @@ watch(
     const v = props.vial
     Object.assign(form, {
       name: v.name,
+      route: v.route,
       amount: String(v.amount),
       unit: v.unit,
       diluentMl: String(v.diluentMl),
@@ -71,6 +75,10 @@ watch(
 
 const catalogPk = computed(() => findPeptide(props.vial.peptideId)?.pk ?? null)
 const isBlend = computed(() => form.components.length > 1)
+const availableRoutes = computed<readonly AdministrationRoute[]>(() => {
+  const base = routesForPeptide(findPeptide(props.vial.peptideId))
+  return base.includes(props.vial.route) ? base : [...base, props.vial.route]
+})
 
 const positive = (v: string) => {
   const n = Number.parseFloat(v)
@@ -109,6 +117,7 @@ function save() {
     : null
   emit('save', {
     name: form.name.trim(),
+    route: form.route,
     unit: form.unit,
     amount: components ? blendTotalMg(components) : Number.parseFloat(form.amount),
     diluentMl: Number.parseFloat(form.diluentMl),
@@ -138,6 +147,21 @@ function save() {
       <v-card-text>
         <v-form class="pc-stack" @submit.prevent="save">
           <v-text-field v-model="form.name" label="Name" :rules="[rules.required]" />
+
+          <div v-if="availableRoutes.length > 1">
+            <p class="pc-label">Administration</p>
+            <v-btn-toggle
+              v-model="form.route"
+              role="group"
+              mandatory
+              density="comfortable"
+              aria-label="Administration route"
+            >
+              <v-btn v-for="r in availableRoutes" :key="r" :value="r">
+                {{ ROUTE_LABELS[r] }}
+              </v-btn>
+            </v-btn-toggle>
+          </div>
 
           <template v-if="isBlend">
             <div class="pc-stack pc-stack--tight">
@@ -180,7 +204,7 @@ function save() {
 
           <v-text-field
             v-model="form.diluentMl"
-            label="Bacteriostatic water added"
+            :label="form.route === 'nasal' ? 'Liquid added' : 'Bacteriostatic water added'"
             suffix="mL"
             type="number"
             inputmode="decimal"

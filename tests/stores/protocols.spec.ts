@@ -39,6 +39,7 @@ const protocol = (key: string, overrides: Partial<ProtocolRow> = {}): ProtocolRo
   schedule: { kind: 'interval', everyHours: 24 },
   plannedDose: null,
   course: null,
+  route: 'subq',
   site: null,
   siteMode: null,
   notes: '',

@@ -7,7 +7,7 @@ Part of the `engineering-standards` skill.
 ```
 src/
   domain/        pure logic: units (dose quantities), bodyUnits (weight and height),
-                 unitDefaults (regional default display units from CLDR), reconstitution, diluent advice, syringe, pk, levels (pooling and the curve
+                 unitDefaults (regional default display units from CLDR), reconstitution, diluent advice, routes (SubQ, IM, nasal), nasal (metered spray pumps and bottle diluent advice), sites (route-aware anatomical sites and rotation), syringe, pk, levels (pooling and the curve
                  model), overlay (several peptides on one chart), projection (levels ahead),
                  schedule (when a protocol is next due), timeOfDay (wall-clock HH:MM input values),
                  inventory, blend, listing (paging,
@@ -67,7 +67,9 @@ per-visit; anything that must survive a reload goes into the database.
   the journal's `measurements`, `symptoms`, `glucose`, `photos`, `photoImages` and
   `photoThumbs` (version 2); `protocols` (version 3, holding `schedule`, `plannedDose` and
   `course` from version 5); `vitals` (version 4: blood pressure and
-  resting heart rate, stored as typed in mmHg and bpm, with no unit setting).
+  resting heart rate, stored as typed in mmHg and bpm, with no unit setting); injection sites on
+  protocols and draws (version 6); administration routes (`subq`, `im`, `nasal`) on vials, draws
+  and protocols (version 7).
 - Writes pass through `toPlain` (`src/db/plain.ts`) in a Dexie middleware. IndexedDB cannot
   clone a Vue proxy; without the copy a store that saves its own reactive state fails with
   `DataCloneError`.
@@ -85,9 +87,9 @@ per-visit; anything that must survive a reload goes into the database.
 - `navigator.storage.persist()` is requested on launch (Settings shows the result). Safari may
   still evict data; a backup file (Settings, Save a backup) is the only guarantee. Safari tabs
   and Home Screen apps on iOS keep separate storage.
-- Backups are versioned JSON (`format: "pepcalc-backup"`, version 7). `parseBackup` validates
-  untrusted input fully (migrating older protocol rows on restore) before `restoreBackup`
-  replaces data atomically.
+- Backups are versioned JSON (`format: "pepcalc-backup"`, version 9). `parseBackup` validates
+  untrusted input fully (migrating older protocol, site and route rows on restore) before
+  `restoreBackup` replaces data atomically.
 
 ## Schedules
 

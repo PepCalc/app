@@ -4,6 +4,8 @@ import type { DrawRow } from '@/db/database'
 import type { Entry } from '@/domain/entries'
 import { glucoseEntry, photoEntry, symptomEntry, vitalEntry, weightEntry } from '@/domain/entryText'
 import { sortByTime } from '@/domain/listing'
+import { findSprayer, sprayLabel } from '@/domain/nasal'
+import { ROUTE_LABELS } from '@/domain/routes'
 import { readSyringe } from '@/domain/syringe'
 import { SITE_LABELS } from '@/domain/sites'
 import { formatQuantity, roundTo } from '@/domain/units'
@@ -14,10 +16,20 @@ import { useSettingsStore } from '@/stores/settings'
 import { useShelfStore } from '@/stores/shelf'
 
 function drawDetail(d: DrawRow): string {
+  if (d.route === 'nasal') {
+    const sprayer = findSprayer(d.syringeId)
+    const sprays = sprayLabel(d.volumeMl / sprayer.mlPerSpray)
+    return `${sprays} (${roundTo(d.volumeMl, 3)} mL) · ${ROUTE_LABELS.nasal}`
+  }
   const r = readSyringe(d.volumeMl, findSyringe(d.syringeId))
   const syringe =
     r.scaleUnit === 'units' ? `${roundTo(r.scaleValue, 2)} units` : `${roundTo(r.scaleValue, 3)} mL`
-  return d.site ? `${syringe} · ${SITE_LABELS[d.site]}` : syringe
+  const parts = [
+    syringe,
+    d.route === 'im' ? ROUTE_LABELS.im : null,
+    d.site ? SITE_LABELS[d.site] : null,
+  ]
+  return parts.filter(Boolean).join(' · ')
 }
 
 /** Every logged thing as timeline entries, newest first, formatted in the active display units. */

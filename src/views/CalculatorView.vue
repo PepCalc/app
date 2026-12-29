@@ -9,6 +9,8 @@ import { useShelfStore } from '@/stores/shelf'
 import { useNotifyStore } from '@/stores/notify'
 import { useProtocolsStore } from '@/stores/protocols'
 import { sameProductKey } from '@/domain/vials'
+import { isSprayerId } from '@/domain/nasal'
+import { isInjectableRoute, isValidRoute, ROUTE_LABELS } from '@/domain/routes'
 import { formatQuantity, unitLabel } from '@/domain/units'
 import type { DoseEvent } from '@/domain/pk'
 import { nowIso } from '@/services/time'
@@ -16,6 +18,7 @@ import MoreInfo from '@/components/common/MoreInfo.vue'
 import PresetPicker from '@/components/common/PresetPicker.vue'
 import SourceBadge from '@/components/common/SourceBadge.vue'
 import DrawResult from '@/components/calculator/DrawResult.vue'
+import NasalResult from '@/components/calculator/NasalResult.vue'
 import DiluentAdvisor from '@/components/calculator/DiluentAdvisor.vue'
 import PeptidePickerDialog, {
   type PickerMode,
@@ -100,23 +103,29 @@ watch(
     calc.actions.selectPeptide(vial.peptideId ?? CUSTOM_PEPTIDE)
     Object.assign(state, {
       customName: vial.peptideId ? '' : vial.name,
+      route: vial.route,
       vialAmount: vial.amount,
       vialUnit: vial.unit,
       diluentMl: vial.diluentMl,
       components: vial.components?.map((c) => ({ ...c })) ?? [],
       ...(dose ? { doseBy: null, doseValue: dose.value, doseUnit: dose.unit } : {}),
-      syringeId: syringeId ?? state.syringeId,
+      ...(vial.route === 'nasal'
+        ? { sprayerId: isSprayerId(syringeId) ? syringeId! : state.sprayerId }
+        : { syringeId: syringeId ?? state.syringeId }),
     })
   },
   { immediate: true },
 )
 
 watch(
-  () => [route.query.peptide, shelfVial.value?.id] as const,
-  ([id, vialId]) => {
+  () => [route.query.peptide, route.query.route, shelfVial.value?.id] as const,
+  ([id, routeParam, vialId]) => {
     if (vialId || typeof id !== 'string') return
     if (id === CUSTOM_PEPTIDE || findPeptide(id)) {
       calc.actions.selectPeptide(id)
+      if (isValidRoute(routeParam) && calc.availableRoutes.value.includes(routeParam)) {
+        calc.actions.setRoute(routeParam)
+      }
     }
   },
   { immediate: true },
@@ -140,6 +149,8 @@ const mixContext = computed<MixContext>(() => ({
   components: state.components,
   vial: calc.vial.value,
   syringe: calc.syringe.value,
+  route: state.route,
+  sprayer: calc.sprayer.value,
 }))
 
 const doseLabel = computed(() => {
@@ -202,6 +213,7 @@ async function saveToShelf() {
       p?.name ??
       (state.customName.trim() || (calc.isBlend.value ? 'Custom blend' : 'Custom peptide')),
     kind: calc.isBlend.value ? 'blend' : 'single',
+    route: state.route,
     unit: state.vialUnit,
     amount: calc.vial.value.value,
     diluentMl: state.diluentMl,
@@ -220,13 +232,17 @@ async function logDraw() {
   const vial = shelfVial.value
   const dose = calc.dose.value
   if (!vial || !calc.plan.value || !dose) return
+  const activeRoute = vial.route
   await shelf.addDraw({
     vialId: vial.id,
     takenAt: nowIso(),
     dose,
     volumeMl: calc.plan.value.volumeMl,
-    syringeId: state.syringeId,
-    site: protocols.nextSiteFor(sameProductKey(vial)).prefill,
+    syringeId: activeRoute === 'nasal' ? state.sprayerId : state.syringeId,
+    route: activeRoute,
+    site: isInjectableRoute(activeRoute)
+      ? protocols.nextSiteFor(sameProductKey(vial), activeRoute).prefill
+      : null,
     notes: '',
   })
   notify.show(`Logged ${formatQuantity(dose)} of ${shelf.displayName(vial)}`, 'success')
@@ -269,6 +285,9 @@ function useVial(id: string) {
             <v-card-subtitle class="pc-num">
               {{ formatQuantity({ value: shelfVial.amount, unit: shelfVial.unit }) }} in
               {{ shelfVial.diluentMl }} mL
+              <template v-if="shelfVial.route !== 'subq'">
+                · {{ ROUTE_LABELS[shelfVial.route] }}
+              </template>
               <template v-if="balance">
                 ·
                 {{ formatQuantity({ value: balance.remainingAmount, unit: shelfVial.unit }) }} left
@@ -332,6 +351,21 @@ function useVial(id: string) {
             <p v-if="calc.peptide.value" class="text-body-medium pc-muted">
               {{ calc.peptide.value.summary }}
             </p>
+            <div v-if="calc.availableRoutes.value.length > 1">
+              <p class="pc-label">Administration</p>
+              <v-btn-toggle
+                :model-value="state.route"
+                role="group"
+                mandatory
+                density="comfortable"
+                aria-label="Administration route"
+                @update:model-value="calc.actions.setRoute($event)"
+              >
+                <v-btn v-for="r in calc.availableRoutes.value" :key="r" :value="r">
+                  {{ ROUTE_LABELS[r] }}
+                </v-btn>
+              </v-btn-toggle>
+            </div>
           </v-card-text>
         </v-card>
 
@@ -393,10 +427,14 @@ function useVial(id: string) {
             <PresetPicker
               v-model="state.diluentMl"
               input-id="diluent"
-              label="Bacteriostatic water added"
-              :presets="calc.peptide.value?.diluentMl.values ?? [1, 2, 3, 5]"
+              :label="state.route === 'nasal' ? 'Liquid added' : 'Bacteriostatic water added'"
+              :presets="calc.diluentPresets.value"
               unit-label="mL"
-              hint="More water makes small doses easier to measure but increases each dose's volume."
+              :hint="
+                state.route === 'nasal'
+                  ? 'Sterile saline or sterile water is gentler on nasal mucosa; bacteriostatic water adds a preservative that can sting.'
+                  : 'More water makes small doses easier to measure but increases each dose\'s volume.'
+              "
             >
               <template #action>
                 <v-btn
@@ -489,8 +527,23 @@ function useVial(id: string) {
       </section>
 
       <section class="calc-output" aria-label="Result">
+        <NasalResult
+          v-if="
+            state.route === 'nasal' && calc.plan.value && calc.nasalReading.value && calc.dose.value
+          "
+          v-model:sprayer-id="state.sprayerId"
+          :plan="calc.plan.value"
+          :reading="calc.nasalReading.value"
+          :all-readings="calc.allNasalReadings.value"
+          :warnings="calc.warnings.value"
+          :component-doses="calc.componentDoses.value"
+          :dose="calc.dose.value"
+          @draw="calc.actions.setDrawMl"
+        />
         <DrawResult
-          v-if="calc.plan.value && calc.reading.value && calc.dose.value"
+          v-else-if="
+            state.route !== 'nasal' && calc.plan.value && calc.reading.value && calc.dose.value
+          "
           v-model:syringe-id="state.syringeId"
           :plan="calc.plan.value"
           :reading="calc.reading.value"
@@ -499,6 +552,7 @@ function useVial(id: string) {
           :component-doses="calc.componentDoses.value"
           :better-syringe="calc.betterSyringe.value"
           :dose="calc.dose.value"
+          :route="state.route"
           :solution-color="calc.solutionColor.value"
           @share="sharing = true"
           @draw="calc.actions.setDrawMl"

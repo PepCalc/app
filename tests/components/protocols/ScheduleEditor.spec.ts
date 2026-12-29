@@ -212,6 +212,7 @@ describe('ProtocolDialog', () => {
       },
       plannedDose: { value: 250, unit: 'mcg' as const },
       course: { startOn: '2026-11-16', weeks: 8 },
+      route: 'subq' as const,
       site: 'glute-left' as const,
       siteMode: 'rotate' as const,
       notes: 'test',

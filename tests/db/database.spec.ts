@@ -119,6 +119,7 @@ describe('database migration v4 -> v5', () => {
         schedule: { kind: 'interval', everyHours: 12 },
         plannedDose: null,
         course: null,
+        route: 'subq',
         site: null,
         siteMode: null,
         notes: 'twice daily note',
@@ -132,6 +133,7 @@ describe('database migration v4 -> v5', () => {
         schedule: { kind: 'interval', everyHours: 168 },
         plannedDose: null,
         course: null,
+        route: 'subq',
         site: null,
         siteMode: null,
         notes: 'weekly note',
@@ -145,6 +147,7 @@ describe('database migration v4 -> v5', () => {
         schedule: { kind: 'asNeeded' },
         plannedDose: null,
         course: null,
+        route: 'subq',
         site: null,
         siteMode: null,
         notes: 'zero interval',
@@ -155,7 +158,9 @@ describe('database migration v4 -> v5', () => {
     expect('intervalHours' in protocols[0]!).toBe(false)
     expect(await current.vials.toArray()).toHaveLength(1)
     expect((await current.vials.get('v1'))?.notes).toBe('vial note')
+    expect((await current.vials.get('v1'))?.route).toBe('subq')
     expect((await current.draws.get('d1'))?.notes).toBe('draw note')
+    expect((await current.draws.get('d1'))?.route).toBe('subq')
     expect((await current.draws.get('d1'))?.site).toBeNull()
     expect((await current.measurements.get('m1'))?.value).toBe(82.5)
     current.close()

@@ -71,7 +71,7 @@
       "capacityMl": 3,
       "tickMl": 0.1,
       "labelEveryTicks": 5,
-      "description": "Graduated in mL: marks every 0.1 mL, numbered every 0.5 mL. Mostly for adding water to a vial."
+      "description": "Graduated in mL: marks every 0.1 mL, numbered every 0.5 mL. Used for larger intramuscular draws and mixing water."
     }
   ]
 }

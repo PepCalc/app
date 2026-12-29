@@ -15,8 +15,9 @@ import type {
 import { isValidMeasurement } from '@/domain/body'
 import { A1C_UNITS, GLUCOSE_CONTEXTS, GLUCOSE_UNITS } from '@/domain/glucose'
 import { PHOTO_POSES } from '@/domain/photos'
+import { isValidRoute } from '@/domain/routes'
 import { isValidCourse, isValidSchedule } from '@/domain/schedule'
-import { isValidInjectionSite, isValidSiteMode } from '@/domain/sites'
+import { isValidSiteForRoute, isValidSiteMode } from '@/domain/sites'
 import { SEVERITIES, SYMPTOMS } from '@/domain/symptoms'
 import { isValidBloodPressure, isValidHeartRate } from '@/domain/vitals'
 import { restoredHealthSync } from '@/domain/healthSync'
@@ -35,11 +36,12 @@ const BACKUP_FORMAT = 'pepcalc-backup'
  * 2 linked blend components to the catalog; 3 added the journal (measurements, side effects,
  * blood sugar, photos); 4 added protocols; 5 added blood pressure and heart rate;
  * 6 added glucose monitor days; 7 added schedule kinds, planned doses and courses on protocols;
- * 8 added injection sites on protocols and draws.
+ * 8 added injection sites on protocols and draws; 9 added administration route ('subq' | 'im' |
+ * 'nasal') on vials, draws and protocols.
  * An older file restores with what it predates empty; an app that only knows an older version
  * refuses a newer file rather than dropping what it cannot read.
  */
-const BACKUP_VERSION = 8
+const BACKUP_VERSION = 9
 
 /** The data's name inside a zip backup; photos sit beside it as `photos/<id>.jpg`. */
 const ARCHIVE_DATA = 'pepcalc-backup.json'
@@ -190,6 +192,7 @@ function checkVial(v: unknown, i: number): asserts v is VialRow {
     typeof v.id === 'string' &&
     typeof v.name === 'string' &&
     (v.kind === 'single' || v.kind === 'blend') &&
+    isValidRoute(v.route) &&
     AMOUNT_UNITS.includes(v.unit as never) &&
     isPositive(v.amount) &&
     isPositive(v.diluentMl) &&
@@ -217,7 +220,8 @@ function checkDraw(
     isPositive((d.dose as { value: number }).value) &&
     typeof d.volumeMl === 'number' &&
     d.volumeMl >= 0 &&
-    (d.site === null || isValidInjectionSite(d.site))
+    isValidRoute(d.route) &&
+    (d.site === null || isValidSiteForRoute(d.site, d.route))
   if (!ok) throw new BackupFormatError(`Draw ${i + 1} is invalid or refers to a missing vial.`)
 }
 
@@ -232,9 +236,10 @@ function checkProtocol(p: unknown, i: number): asserts p is ProtocolRow {
     (p.plannedDose === null ||
       (isQuantity(p.plannedDose) && isPositive((p.plannedDose as { value: number }).value))) &&
     (p.course === null || isValidCourse(p.course)) &&
+    isValidRoute(p.route) &&
     (p.site === null
       ? p.siteMode === null
-      : isValidInjectionSite(p.site) && isValidSiteMode(p.siteMode)) &&
+      : isValidSiteForRoute(p.site, p.route) && isValidSiteMode(p.siteMode)) &&
     typeof p.notes === 'string' &&
     isIso(p.createdAt) &&
     isIso(p.updatedAt)
@@ -344,6 +349,11 @@ function addProtocolSite(p: unknown): void {
   p.siteMode ??= null
 }
 
+/** Version 8 vials, draws and protocols had no administration route; they restore as SubQ. */
+function addDefaultRoute(row: unknown): void {
+  if (isRecord(row)) row.route ??= 'subq'
+}
+
 /** Protocols before version 7 carried a single `intervalHours` number. */
 function upgradeProtocol(p: unknown): void {
   if (!isRecord(p)) return
@@ -398,12 +408,15 @@ export function parseBackup(text: string): BackupFile {
     throw new BackupFormatError('The backup is incomplete.')
   }
   if (data.version < 2) vials.forEach(addComponentIds)
+  if (data.version < 9) vials.forEach(addDefaultRoute)
   vials.forEach(checkVial)
   const vialUnits = new Map((vials as VialRow[]).map((v) => [v.id, v.unit]))
   if (data.version < 8) draws.forEach(addDrawSite)
+  if (data.version < 9) draws.forEach(addDefaultRoute)
   draws.forEach((d, i) => checkDraw(d, i, vialUnits))
   if (data.version < 7) protocols.forEach(upgradeProtocol)
   if (data.version < 8) protocols.forEach(addProtocolSite)
+  if (data.version < 9) protocols.forEach(addDefaultRoute)
   protocols.forEach(checkProtocol)
   measurements.forEach(checkMeasurement)
   symptoms.forEach(checkSymptom)

@@ -28,6 +28,9 @@ The catalog is data: adding a peptide needs no code. The step-by-step guide is
 7. Injection site: `injectionSite` holds a `note` and `sources`; add `maxMgPerMl` (the
    strength users report as tolerable) only with a `community` source, only on mass vials, and
    never on a blend. Blends inherit it through each component's `peptideId`.
-8. Units: `vialUnit`, `defaultDoseUnit`, and preset units must be compatible (mass with mass, IU
+8. Routes: omit `routes` for SubQ-only peptides. For multi-route peptides set `routes` (primary
+   route first, e.g. `["subq", "nasal"]` or `["im", "subq"]`); include `nasalDiluentMl` only when
+   `routes` includes `"nasal"`.
+9. Units: `vialUnit`, `defaultDoseUnit`, and preset units must be compatible (mass with mass, IU
    with IU).
-9. Gate: `npx vitest run tests/data`, then `make check`.
+10. Gate: `npx vitest run tests/data`, then `make check`.

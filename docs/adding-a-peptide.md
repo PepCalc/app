@@ -94,6 +94,12 @@ Optional catalog flags:
   alphabetically above `More / Custom`). Other peptides appear in the `More & Custom` dialog.
 - `"solutionColor": "blue"` tints the syringe graphic blue for copper-peptide solutions (GHK-Cu,
   AHK-Cu). Blends inherit it through each component's `peptideId`. Omit for clear liquids.
+- `"routes": ["subq", "nasal"]` or `["im", "subq"]` lists the administration routes the peptide
+  supports, primary route first. Omit for SubQ-only peptides. When `"nasal"` is listed, also add
+  `"nasalDiluentMl"` with spray-bottle liquid volume presets (for example `[5, 10]`). When `"im"`
+  is listed (for example Glutathione with `["im", "subq"]`), IM draws automatically restrict site
+  pickers and rotation to muscle sites (glute, thigh, arm; never abdomen) and suggest a 3 mL Luer
+  syringe when a dose exceeds 1 mL.
 
 ## 3. Check
 

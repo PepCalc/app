@@ -16,6 +16,7 @@ import {
   scheduleText,
   slots,
 } from '@/domain/schedule'
+import { ROUTE_LABELS } from '@/domain/routes'
 import { SITE_LABELS } from '@/domain/sites'
 import { formatQuantity, roundTo, unitLabel } from '@/domain/units'
 import { CUSTOM_PEPTIDE } from '@/composables/useCalculator'
@@ -121,11 +122,17 @@ const plannedLabel = computed(() =>
   protocol.value?.plannedDose ? `Planned: ${formatQuantity(protocol.value.plannedDose)}` : null,
 )
 
+const routeLabel = computed(() =>
+  protocol.value && protocol.value.route !== 'subq'
+    ? `Route: ${ROUTE_LABELS[protocol.value.route]}`
+    : null,
+)
+
 const siteLabel = computed(() => {
   const p = protocol.value
-  if (!p?.site) return null
+  if (!p?.site || p.route === 'nasal') return null
   if (p.siteMode === 'fixed') return `Site: ${SITE_LABELS[p.site]} (fixed)`
-  const next = protocols.nextSiteFor(p.key).nextInRotation ?? p.site
+  const next = protocols.nextSiteFor(p.key, p.route).nextInRotation ?? p.site
   return `Next site: ${SITE_LABELS[next]} (rotating)`
 })
 
@@ -325,6 +332,7 @@ async function saveProtocol(input: NewProtocol) {
       schedule: input.schedule,
       plannedDose: input.plannedDose,
       course: input.course,
+      route: input.route,
       site: input.site,
       siteMode: input.siteMode,
       notes: input.notes,
@@ -383,7 +391,9 @@ async function deleteProtocol(p: ProtocolRow) {
                 <p v-if="plannedLabel || courseLabel" class="pc-muted pc-num">
                   {{ [plannedLabel, courseLabel].filter(Boolean).join(' · ') }}
                 </p>
-                <p v-if="siteLabel" class="pc-muted">{{ siteLabel }}</p>
+                <p v-if="routeLabel || siteLabel" class="pc-muted">
+                  {{ [routeLabel, siteLabel].filter(Boolean).join(' · ') }}
+                </p>
                 <p v-if="lastText" class="pc-muted">
                   Last: <span class="pc-num">{{ lastText }}</span>
                 </p>

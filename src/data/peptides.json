@@ -1020,7 +1020,7 @@
     {
       "id": "mots-c",
       "name": "MOTS-c",
-      "aliases": ["Mitochondrial ORF of the 12S rRNA-c"],
+      "aliases": ["MOTSc", "Mitochondrial ORF of the 12S rRNA-c"],
       "kind": "single",
       "summary": "Mitochondrial-derived 16-amino-acid peptide studied for metabolic regulation; no approved human use.",
       "vialUnit": "mg",
@@ -1034,14 +1034,14 @@
         }
       },
       "diluentMl": {
-        "values": [1, 2, 3],
+        "values": [1, 2, 3, 5, 10],
         "source": {
           "kind": "community",
-          "citation": "Common reconstitution volumes"
+          "citation": "Common reconstitution volumes in 3 mL vials and 5 or 10 mL transfer vials"
         }
       },
       "doses": {
-        "values": [5, 10],
+        "values": [2.5, 5, 10],
         "unit": "mg",
         "source": {
           "kind": "community",
@@ -1072,6 +1072,15 @@
           {
             "kind": "model",
             "citation": "Ranges group commonly cited amounts"
+          }
+        ]
+      },
+      "injectionSite": {
+        "note": "Users frequently report red, itchy welts or stinging at the subcutaneous injection site that can last several days. Users report relief from more water, a room-temperature dose and rotating sites. With 3 mL vials, transferring to a 5 or 10 mL sterile vial allows further dilution.",
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "User injection-site reports in research peptide communities"
           }
         ]
       },
@@ -1109,9 +1118,10 @@
     {
       "id": "semax",
       "name": "Semax",
-      "aliases": ["ACTH(4-7)-PGP"],
+      "aliases": ["ACTH(4-7)-PGP", "MEHFPGP"],
       "kind": "single",
-      "summary": "Synthetic ACTH(4-10) heptapeptide analogue approved in Russia as nasal drops; not FDA-approved.",
+      "routes": ["subq", "nasal"],
+      "summary": "Unmodified ACTH(4-10) heptapeptide approved in Russia as nasal drops; not FDA-approved, distinct from N-acetylated derivatives.",
       "vialUnit": "mg",
       "defaultDoseUnit": "mcg",
       "vialSizes": {
@@ -1127,6 +1137,13 @@
         "source": {
           "kind": "community",
           "citation": "Common reconstitution volumes"
+        }
+      },
+      "nasalDiluentMl": {
+        "values": [5, 10],
+        "source": {
+          "kind": "community",
+          "citation": "Common nasal spray bottle reconstitution volumes"
         }
       },
       "doses": {
@@ -1168,10 +1185,80 @@
       "pkUnavailableReason": "No published human systemic pharmacokinetic parameters for Semax. Degradation data come from animal models while human studies track neurological outcomes. You can enter your own half-life on a shelf vial."
     },
     {
+      "id": "n-acetyl-semax-amidate",
+      "name": "N-Acetyl Semax Amidate",
+      "aliases": ["NA Semax Amidate", "NA-Semax-Amidate", "NASA", "Ac-Semax-NH2"],
+      "kind": "single",
+      "routes": ["subq", "nasal"],
+      "summary": "N-acetylated, C-amidated Semax derivative; unapproved research variant, distinct from unmodified Semax and unamidated N-Acetyl Semax.",
+      "vialUnit": "mg",
+      "defaultDoseUnit": "mcg",
+      "vialSizes": {
+        "values": [10, 30],
+        "unit": "mg",
+        "source": {
+          "kind": "community",
+          "citation": "Common research-vendor vial sizes"
+        }
+      },
+      "diluentMl": {
+        "values": [1, 2, 3, 5, 10],
+        "source": {
+          "kind": "community",
+          "citation": "Common reconstitution volumes in 3 mL vials and 5 or 10 mL transfer vials"
+        }
+      },
+      "nasalDiluentMl": {
+        "values": [5, 10],
+        "source": {
+          "kind": "community",
+          "citation": "Common nasal spray bottle reconstitution volumes"
+        }
+      },
+      "doses": {
+        "values": [100, 200, 300, 600],
+        "unit": "mcg",
+        "source": {
+          "kind": "community",
+          "citation": "Amounts commonly cited in research communities for nasal or subcutaneous use; not clinically established"
+        }
+      },
+      "doseRanges": {
+        "unit": "mcg",
+        "ranges": [
+          {
+            "from": 50,
+            "to": 199
+          },
+          {
+            "from": 200,
+            "to": 399
+          },
+          {
+            "from": 400,
+            "to": 1000
+          }
+        ],
+        "sources": [
+          {
+            "kind": "community",
+            "citation": "Amounts commonly cited in research communities for nasal or subcutaneous use; not clinically established"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group commonly cited amounts"
+          }
+        ]
+      },
+      "pk": null,
+      "pkUnavailableReason": "No published human pharmacokinetic data for N-Acetyl Semax Amidate. End-capping resists peptidase breakdown in vitro, without human half-life curves. You can enter your own half-life on a shelf vial."
+    },
+    {
       "id": "selank",
       "name": "Selank",
       "aliases": ["TP-7", "Tuftsin-PGP"],
       "kind": "single",
+      "routes": ["subq", "nasal"],
       "summary": "Synthetic tuftsin heptapeptide analogue approved in Russia as nasal drops; not FDA-approved.",
       "vialUnit": "mg",
       "defaultDoseUnit": "mcg",
@@ -1188,6 +1275,13 @@
         "source": {
           "kind": "community",
           "citation": "Common reconstitution volumes"
+        }
+      },
+      "nasalDiluentMl": {
+        "values": [5, 10],
+        "source": {
+          "kind": "community",
+          "citation": "Common nasal spray bottle reconstitution volumes"
         }
       },
       "doses": {
@@ -1392,7 +1486,7 @@
     {
       "id": "nad-plus",
       "name": "NAD+",
-      "aliases": ["Nicotinamide adenine dinucleotide"],
+      "aliases": ["NAD", "Nicotinamide adenine dinucleotide"],
       "kind": "single",
       "summary": "Cellular coenzyme (not a peptide); injectable use is unapproved and unbuffered solutions often sting.",
       "vialUnit": "mg",
@@ -1406,10 +1500,10 @@
         }
       },
       "diluentMl": {
-        "values": [5, 10],
+        "values": [2, 3, 5, 10],
         "source": {
           "kind": "community",
-          "citation": "Common reconstitution volumes for 500 mg and 1000 mg vials"
+          "citation": "Common reconstitution volumes in 3 mL vials and 5 or 10 mL transfer vials"
         }
       },
       "doses": {
@@ -1448,7 +1542,7 @@
         ]
       },
       "injectionSite": {
-        "note": "Unbuffered NAD+ is acidic and often stings or burns on subcutaneous injection. Buffered vials (pH 6 to 6.5), a room-temperature dose and slower injection are commonly reported to help.",
+        "note": "Unbuffered NAD+ is acidic and often stings or burns on subcutaneous injection. Buffered vials (pH 6 to 6.5), a room-temperature dose and slower injection are commonly reported to help. With 3 mL vials, users dissolve first and transfer to a 5 or 10 mL sterile vial.",
         "sources": [
           {
             "kind": "community",
@@ -1530,6 +1624,106 @@
           {
             "kind": "model",
             "citation": "Subcutaneous time to peak estimated; human study used 15-minute IV infusion"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss-31",
+      "name": "SS-31",
+      "aliases": ["SS31", "Elamipretide", "Forzinity", "MTP-131", "Bendavia"],
+      "kind": "single",
+      "summary": "Mitochondria-targeted tetrapeptide; approved as Forzinity (elamipretide) for Barth syndrome, research vials are unapproved.",
+      "vialUnit": "mg",
+      "defaultDoseUnit": "mg",
+      "vialSizes": {
+        "values": [10, 30, 50],
+        "unit": "mg",
+        "source": {
+          "kind": "community",
+          "citation": "Common research-vendor vial sizes"
+        }
+      },
+      "diluentMl": {
+        "values": [1, 2, 3, 5, 10],
+        "source": {
+          "kind": "community",
+          "citation": "Common reconstitution volumes in 3 mL vials and 5 or 10 mL transfer vials"
+        }
+      },
+      "doses": {
+        "values": [4, 20, 40],
+        "unit": "mg",
+        "source": {
+          "kind": "trial",
+          "citation": "Butler et al., J Card Fail 2020 (PROGRESS-HF phase 2: 4 mg and 40 mg daily SC) and FORZINITY US prescribing information (40 mg daily SC; 20 mg in severe renal impairment)",
+          "url": "https://doi.org/10.1016/j.cardfail.2020.02.001"
+        }
+      },
+      "doseRanges": {
+        "unit": "mg",
+        "ranges": [
+          {
+            "from": 0.5,
+            "to": 3.9
+          },
+          {
+            "from": 4,
+            "to": 9.9
+          },
+          {
+            "from": 10,
+            "to": 29.9
+          },
+          {
+            "from": 30,
+            "to": 40
+          }
+        ],
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "FORZINITY (elamipretide) US prescribing information, sections 2.1 and 2.2",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=146bf34c-76f2-48db-ac07-fb29cce2cd75"
+          },
+          {
+            "kind": "trial",
+            "citation": "Butler et al., J Card Fail 2020 (PROGRESS-HF phase 2: 4 mg and 40 mg daily SC)",
+            "url": "https://doi.org/10.1016/j.cardfail.2020.02.001"
+          },
+          {
+            "kind": "community",
+            "citation": "Lower daily amounts (0.5 to 10 mg) commonly cited in research communities"
+          },
+          {
+            "kind": "model",
+            "citation": "Ranges group community amounts and clinical trial and label doses"
+          }
+        ]
+      },
+      "injectionSite": {
+        "note": "Local injection-site reactions (redness, pain, itching, induration) were the most common adverse reactions in clinical trials. The Forzinity label advises rotating abdomen and outer-thigh sites daily.",
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "FORZINITY (elamipretide) US prescribing information, sections 2.3 and 6.1",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=146bf34c-76f2-48db-ac07-fb29cce2cd75"
+          }
+        ]
+      },
+      "pk": {
+        "halfLifeHours": 3.5,
+        "tmaxHours": 0.75,
+        "notes": "Label and FDA clinical pharmacology review: plasma elimination half-life about 3 to 4 hours, peak 0.5 to 1 hour after subcutaneous injection, bioavailability about 92%, minimal accumulation with once-daily dosing. The model uses the midpoints 3.5 h and 0.75 h.",
+        "sources": [
+          {
+            "kind": "label",
+            "citation": "FORZINITY (elamipretide) US prescribing information, section 12.3",
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=146bf34c-76f2-48db-ac07-fb29cce2cd75"
+          },
+          {
+            "kind": "model",
+            "citation": "Half-life and time to peak chosen at the midpoint of the reported ranges"
           }
         ]
       }

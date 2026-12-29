@@ -6,6 +6,7 @@ import type { NewDraw, NewVial } from '@/db/repository'
 import { vialBalance, type VialBalance } from '@/domain/inventory'
 import { findPeptide, syringeCatalog } from '@/data'
 import { sortByTime } from '@/domain/listing'
+import { isSprayerId } from '@/domain/nasal'
 import { sameProductKey, vialNumbers } from '@/domain/vials'
 import {
   dosesFromVials,
@@ -170,10 +171,10 @@ export const useShelfStore = defineStore('shelf', () => {
    */
   function drawDefaultsFor(vial: VialRow): { dose: Quantity | null; syringeId: string | null } {
     const start = startingDoseFor(vial)
+    const deviceOk = (id: string) =>
+      vial.route === 'nasal' ? isSprayerId(id) : syringeCatalog.syringes.some((s) => s.id === id)
     const syringeId =
-      start &&
-      start.kind !== 'usual' &&
-      syringeCatalog.syringes.some((s) => s.id === start.draw.syringeId)
+      start && start.kind !== 'usual' && deviceOk(start.draw.syringeId)
         ? start.draw.syringeId
         : null
     const planned = useProtocolsStore().protocolFor(sameProductKey(vial))?.plannedDose ?? null

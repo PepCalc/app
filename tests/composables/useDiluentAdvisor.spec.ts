@@ -48,6 +48,38 @@ describe('useDiluentAdvisor', () => {
     advisor.actions.reset({ value: 250, unit: 'mcg' })
     expect(advisor.selected.value).toBe(advisor.best.value)
   })
+
+  it('starts NAD+ 1000 mg at a 3 mL shipping vial and scales to 10 mL for a transfer vial', () => {
+    const advisor = useDiluentAdvisor(contextFor('nad-plus', 1000))
+    advisor.actions.reset({ value: 50, unit: 'mg' })
+    expect(advisor.state.vialCapacityMl).toBe(3)
+    expect(advisor.best.value?.fitsVial).toBe(true)
+    expect(advisor.best.value?.waterMl).toBeLessThanOrEqual(3)
+
+    advisor.state.vialCapacityMl = 10
+    expect(advisor.best.value?.fitsVial).toBe(true)
+    expect(advisor.best.value?.waterMl).toBe(10)
+    expect(advisor.best.value?.low.scaleValue).toBeCloseTo(50, 9)
+  })
+
+  it('advises bottle liquid volume for nasal N-Acetyl Semax Amidate 10 mg', () => {
+    const peptide = findPeptide('n-acetyl-semax-amidate')
+    const advisor = useDiluentAdvisor(
+      reactive({
+        peptide,
+        components: [],
+        vial: { value: 10, unit: 'mg' as const },
+        syringe: findSyringe('u100-1ml'),
+        route: 'nasal' as const,
+      }),
+    )
+    advisor.actions.reset({ value: 200, unit: 'mcg' })
+    expect(advisor.isNasal.value).toBe(true)
+    expect(advisor.state.vialCapacityMl).toBe(10)
+    expect(advisor.nasalBest.value?.waterMl).toBe(10)
+    expect(advisor.nasalBest.value?.low.sprays).toBeCloseTo(2, 9)
+    expect(advisor.concerns.value).toEqual([])
+  })
 })
 
 describe('useCalculator comfort warning', () => {

@@ -933,3 +933,26 @@ test('drags the draw by touch without moving the syringe, and leaves vertical sw
   await expect(page.locator('.pc-loupe')).toBeHidden()
   await expect(value).toHaveText('42')
 })
+
+test('calculates, saves and logs a nasal spray dose for N-Acetyl Semax Amidate', async ({
+  page,
+}) => {
+  await openCalculator(page)
+  await pickFromMore(page, 'N-Acetyl Semax Amidate')
+  await page
+    .getByRole('group', { name: 'Administration route' })
+    .getByRole('button', { name: 'Nasal', exact: true })
+    .click()
+  await choose(page, 'Dose', '200 mcg')
+  await expect(page.getByTestId('nasal-headline').locator('.pc-edit-num__value')).toHaveText('2')
+  await expect(page.getByText('100 mcg per spray')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Save vial to shelf' }).click()
+  await expect(page.getByText('From your shelf')).toBeVisible()
+  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page.getByText(/Logged 200 mcg of N-Acetyl Semax Amidate/)).toBeVisible()
+
+  await page.goto('./#/progress/entries')
+  await expect(page.getByText('200 mcg N-Acetyl Semax Amidate')).toBeVisible()
+  await expect(page.getByText('2 sprays (0.2 mL) · Nasal')).toBeVisible()
+})

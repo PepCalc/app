@@ -11,19 +11,24 @@ import type {
   VitalRow,
 } from './database'
 import type { WeightUnit } from '@/domain/bodyUnits'
+import type { AdministrationRoute } from '@/domain/routes'
 import { sameProductKey } from '@/domain/vials'
 import { protocolFollowingRename } from '@/domain/schedule'
-import type { InjectionSite, SiteMode } from '@/domain/sites'
+import { isValidSiteForRoute, type InjectionSite, type SiteMode } from '@/domain/sites'
 import { nowIso, systemClock, type Clock } from '@/services/time'
 
-export type NewVial = Omit<VialRow, 'id' | 'createdAt' | 'updatedAt'>
-export type NewDraw = Omit<DrawRow, 'id' | 'createdAt' | 'site'> & {
+export type NewVial = Omit<VialRow, 'id' | 'createdAt' | 'updatedAt' | 'route'> & {
+  route?: AdministrationRoute
+}
+export type NewDraw = Omit<DrawRow, 'id' | 'createdAt' | 'site' | 'route'> & {
+  route?: AdministrationRoute
   site?: InjectionSite | null
 }
 export type NewProtocol = Omit<
   ProtocolRow,
-  'id' | 'createdAt' | 'updatedAt' | 'site' | 'siteMode'
+  'id' | 'createdAt' | 'updatedAt' | 'site' | 'siteMode' | 'route'
 > & {
+  route?: AdministrationRoute
   site?: InjectionSite | null
   siteMode?: SiteMode | null
 }
@@ -57,7 +62,13 @@ export function createRepository(db: PepcalcDb, clock: Clock = systemClock) {
 
     async addVial(input: NewVial): Promise<VialRow> {
       const now = nowIso(clock)
-      const row: VialRow = { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now }
+      const row: VialRow = {
+        ...input,
+        route: input.route ?? 'subq',
+        id: crypto.randomUUID(),
+        createdAt: now,
+        updatedAt: now,
+      }
       await db.vials.add(row)
       return row
     },
@@ -111,9 +122,12 @@ export function createRepository(db: PepcalcDb, clock: Clock = systemClock) {
     },
 
     async addDraw(input: NewDraw): Promise<DrawRow> {
+      const route = input.route ?? 'subq'
+      const site = isValidSiteForRoute(input.site, route) ? input.site : null
       const row: DrawRow = {
         ...input,
-        site: input.site ?? null,
+        route,
+        site,
         id: crypto.randomUUID(),
         createdAt: nowIso(clock),
       }
@@ -122,6 +136,16 @@ export function createRepository(db: PepcalcDb, clock: Clock = systemClock) {
     },
 
     async updateDraw(id: string, changes: Partial<NewDraw>): Promise<void> {
+      if (changes.route !== undefined || changes.site !== undefined) {
+        const existing = await db.draws.get(id)
+        const route = changes.route ?? existing?.route ?? 'subq'
+        const candidate = changes.site !== undefined ? changes.site : (existing?.site ?? null)
+        await db.draws.update(id, {
+          ...changes,
+          site: isValidSiteForRoute(candidate, route) ? candidate : null,
+        })
+        return
+      }
       await db.draws.update(id, changes)
     },
 
@@ -135,9 +159,11 @@ export function createRepository(db: PepcalcDb, clock: Clock = systemClock) {
 
     async addProtocol(input: NewProtocol): Promise<ProtocolRow> {
       const now = nowIso(clock)
-      const site = input.site ?? null
+      const route = input.route ?? 'subq'
+      const site = isValidSiteForRoute(input.site, route) ? input.site : null
       const row: ProtocolRow = {
         ...input,
+        route,
         site,
         siteMode: site ? (input.siteMode ?? 'rotate') : null,
         id: crypto.randomUUID(),
@@ -149,7 +175,17 @@ export function createRepository(db: PepcalcDb, clock: Clock = systemClock) {
     },
 
     async updateProtocol(id: string, changes: Partial<NewProtocol>): Promise<void> {
-      await db.protocols.update(id, { ...changes, updatedAt: nowIso(clock) })
+      const now = nowIso(clock)
+      if (changes.route !== undefined || changes.site !== undefined) {
+        const existing = await db.protocols.get(id)
+        const route = changes.route ?? existing?.route ?? 'subq'
+        const candidate = changes.site !== undefined ? changes.site : (existing?.site ?? null)
+        const site = isValidSiteForRoute(candidate, route) ? candidate : null
+        const siteMode = site ? (changes.siteMode ?? existing?.siteMode ?? 'rotate') : null
+        await db.protocols.update(id, { ...changes, site, siteMode, updatedAt: now })
+        return
+      }
+      await db.protocols.update(id, { ...changes, updatedAt: now })
     },
 
     async deleteProtocol(id: string): Promise<void> {

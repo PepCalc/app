@@ -2,6 +2,7 @@ import type { AmountUnit } from './units'
 import type { BlendComponent } from './blend'
 import type { DoseRange } from './doseBands'
 import type { PkParameters } from './pk'
+import type { AdministrationRoute } from './routes'
 import type { SyringeSpec } from './syringe'
 
 /**
@@ -72,6 +73,8 @@ export interface CatalogPeptide {
   name: string
   aliases: string[]
   kind: 'single' | 'blend'
+  /** Supported administration routes, primary route first. Omitted defaults to ['subq']. */
+  routes?: AdministrationRoute[]
   /** Shown directly in the calculator's top-level peptide dropdown. */
   popular?: boolean
   /** Tint of the reconstituted solution; omitted means clear. */
@@ -83,6 +86,8 @@ export interface CatalogPeptide {
   defaultDoseUnit: AmountUnit
   vialSizes: PresetList
   diluentMl: { values: number[]; source: SourceRef }
+  /** Liquid volume presets for nasal spray bottle preparation; only when `routes` includes 'nasal'. */
+  nasalDiluentMl?: { values: number[]; source: SourceRef }
   doses: PresetList | null
   /** Dose ranges for the trend chart's colours, lowest first, with where they come from. */
   doseRanges?: { unit: AmountUnit; ranges: DoseRange[]; sources: SourceRef[] }

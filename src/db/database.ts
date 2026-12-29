@@ -5,6 +5,7 @@ import type { BodyMetric, MeasureUnit } from '@/domain/body'
 import type { A1cUnit, GlucoseContext, GlucoseUnit } from '@/domain/glucose'
 import type { PhotoPose } from '@/domain/photos'
 import type { PkParameters } from '@/domain/pk'
+import type { AdministrationRoute } from '@/domain/routes'
 import type { Severity, Symptom } from '@/domain/symptoms'
 import type { Course, Schedule } from '@/domain/schedule'
 import type { InjectionSite, SiteMode } from '@/domain/sites'
@@ -17,6 +18,8 @@ export interface VialRow {
   peptideId: string | null
   name: string
   kind: 'single' | 'blend'
+  /** Administration route this vial is prepared for ('subq', 'im' or 'nasal'). */
+  route: AdministrationRoute
   unit: AmountUnit
   amount: number
   diluentMl: number
@@ -38,7 +41,9 @@ export interface DrawRow {
   dose: Quantity
   volumeMl: number
   syringeId: string
-  /** Where an injection went, for rotation; null when not recorded. */
+  /** Administration route used for this dose ('subq', 'im' or 'nasal'). */
+  route: AdministrationRoute
+  /** Where an injection went, for rotation; null for nasal or when not recorded. */
   site: InjectionSite | null
   notes: string
   createdAt: string
@@ -58,7 +63,9 @@ export interface ProtocolRow {
   /** What the user plans to take each time; null when they have not said. Never from the catalog. */
   plannedDose: Quantity | null
   course: Course | null
-  /** Preferred injection site (or starting site when rotating); null when not set. */
+  /** Administration route for this protocol ('subq', 'im' or 'nasal'). */
+  route: AdministrationRoute
+  /** Preferred injection site (or starting site when rotating); null for nasal or when not set. */
   site: InjectionSite | null
   /** Whether to rotate through sites or stay fixed on `site`; null when `site` is null. */
   siteMode: SiteMode | null
@@ -235,6 +242,27 @@ export function createDatabase(name = DB_NAME): PepcalcDb {
       .toCollection()
       .modify((row) => {
         row.site ??= null
+      })
+  })
+  // Vials, draws and protocols gain administration route ('subq' | 'im' | 'nasal'). No index changes.
+  db.version(7).upgrade(async (tx) => {
+    await tx
+      .table('vials')
+      .toCollection()
+      .modify((row) => {
+        row.route ??= 'subq'
+      })
+    await tx
+      .table('draws')
+      .toCollection()
+      .modify((row) => {
+        row.route ??= 'subq'
+      })
+    await tx
+      .table('protocols')
+      .toCollection()
+      .modify((row) => {
+        row.route ??= 'subq'
       })
   })
   /*

@@ -1,0 +1,1 @@
+Added SS-31 (elamipretide) and N-Acetyl Semax Amidate to the catalog, plus sterile transfer vial presets for MOTS-c and NAD+. Added nasal spray calculation, bottle mixing advice, and SubQ, IM and nasal route support across vials and schedules.

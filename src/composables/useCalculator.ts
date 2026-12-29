@@ -15,7 +15,21 @@ import {
   splitBlendDose,
   type BlendComponent,
 } from '@/domain/blend'
+import {
+  DEFAULT_SPRAYER_ID,
+  findSprayer,
+  NASAL_SPRAYERS,
+  readNasalSpray,
+  sprayLabel,
+  type NasalReading,
+} from '@/domain/nasal'
 import { doseForVolume, InvalidInputError, planDraw, type DrawPlan } from '@/domain/reconstitution'
+import {
+  defaultRouteFor,
+  isInjectableRoute,
+  routesForPeptide,
+  type AdministrationRoute,
+} from '@/domain/routes'
 import {
   readSyringe,
   scaleLabel,
@@ -28,6 +42,7 @@ import {
   areCompatible,
   convert,
   doseUnitsFor,
+  formatQuantity,
   IncompatibleUnitsError,
   roundTo,
   type AmountUnit,
@@ -51,6 +66,7 @@ export interface CustomBlendChoice {
 export interface CalculatorInput {
   peptideId: string
   customName: string
+  route: AdministrationRoute
   vialAmount: number | null
   vialUnit: AmountUnit
   diluentMl: number | null
@@ -59,6 +75,7 @@ export interface CalculatorInput {
   /** Index into `components` when dosing a blend by one ingredient, or null for the whole vial. */
   doseBy: number | null
   syringeId: string
+  sprayerId: string
   components: BlendComponent[]
 }
 
@@ -87,8 +104,11 @@ function defaultBlendDose(
 }
 
 function defaultsFor(peptide: CatalogPeptide | undefined): Partial<CalculatorInput> {
-  if (!peptide) return { vialUnit: 'mg', doseUnit: 'mg', doseBy: null, components: [] }
+  if (!peptide) {
+    return { route: 'subq', vialUnit: 'mg', doseUnit: 'mg', doseBy: null, components: [] }
+  }
   const components = peptide.components?.map((c) => ({ ...c })) ?? []
+  const route = defaultRouteFor(peptide)
   const doseDefaults =
     peptide.kind === 'blend' && components.length > 1
       ? defaultBlendDose(components, peptide.defaultDoseUnit)
@@ -97,10 +117,14 @@ function defaultsFor(peptide: CatalogPeptide | undefined): Partial<CalculatorInp
           doseUnit: peptide.doses?.unit ?? peptide.defaultDoseUnit,
           doseValue: peptide.doses?.values[0] ?? null,
         }
+  const presets =
+    route === 'nasal' ? (peptide.nasalDiluentMl?.values ?? [5, 10]) : peptide.diluentMl.values
   return {
+    route,
     vialUnit: peptide.vialUnit,
     vialAmount: peptide.vialSizes.values[0] ?? null,
-    diluentMl: peptide.diluentMl.values.includes(3) ? 3 : (peptide.diluentMl.values[0] ?? null),
+    diluentMl:
+      route === 'nasal' ? (presets[0] ?? 10) : presets.includes(3) ? 3 : (presets[0] ?? null),
     ...doseDefaults,
     components,
   }
@@ -115,6 +139,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   const state = reactive<CalculatorInput>({
     peptideId: firstPeptide,
     customName: '',
+    route: 'subq',
     vialAmount: null,
     vialUnit: 'mg',
     diluentMl: null,
@@ -122,6 +147,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     doseUnit: 'mg',
     doseBy: null,
     syringeId: syringeCatalog.defaultSyringeId,
+    sprayerId: DEFAULT_SPRAYER_ID,
     components: [],
     ...defaultsFor(findPeptide(firstPeptide)),
     ...initial,
@@ -129,6 +155,15 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
 
   const peptide = computed(() => findPeptide(state.peptideId))
   const isBlend = computed(() => peptide.value?.kind === 'blend' || state.components.length > 1)
+  const availableRoutes = computed<readonly AdministrationRoute[]>(() => {
+    if (!peptide.value && isBlend.value) return ['subq', 'im']
+    return routesForPeptide(peptide.value)
+  })
+  const diluentPresets = computed<readonly number[]>(() =>
+    state.route === 'nasal'
+      ? (peptide.value?.nasalDiluentMl?.values ?? [5, 10, 15])
+      : (peptide.value?.diluentMl.values ?? [1, 2, 3, 5]),
+  )
   const doseComponent = computed<BlendComponent | null>(() =>
     isBlend.value && state.doseBy !== null ? (state.components[state.doseBy] ?? null) : null,
   )
@@ -142,6 +177,24 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   )
   const doseUnits = computed(() => doseUnitsFor(state.vialUnit))
   const syringe = computed(() => findSyringe(state.syringeId))
+  const sprayer = computed(() => findSprayer(state.sprayerId))
+
+  /** Switches administration route and aligns liquid presets when moving to or from nasal. */
+  function setRoute(next: AdministrationRoute) {
+    const prev = state.route
+    if (prev === next) return
+    state.route = next
+    const crossingNasal = prev === 'nasal' || next === 'nasal'
+    if (!crossingNasal) return
+    const presets = diluentPresets.value
+    if (state.diluentMl === null || !presets.includes(state.diluentMl)) {
+      if (next === 'nasal') {
+        state.diluentMl = state.vialAmount === 10 && presets.includes(10) ? 10 : (presets[0] ?? 10)
+      } else {
+        state.diluentMl = presets.includes(3) ? 3 : (presets[0] ?? 3)
+      }
+    }
+  }
 
   /**
    * The user switched between mg and mcg: convert the number so the dose itself never changes
@@ -204,6 +257,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   function selectCustom(choice: CustomPeptideChoice) {
     state.peptideId = CUSTOM_PEPTIDE
     state.customName = choice.name.trim()
+    state.route = 'subq'
     state.components = []
     state.vialUnit = choice.vialUnit
     state.vialAmount = choice.vialAmount
@@ -221,6 +275,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     }))
     state.peptideId = CUSTOM_PEPTIDE
     state.customName = choice.name.trim()
+    state.route = 'subq'
     state.vialUnit = 'mg'
     state.components = components
     state.vialAmount = blendTotalMg(components)
@@ -294,12 +349,44 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     plan.value ? syringeCatalog.syringes.map((s) => readSyringe(plan.value!.volumeMl, s)) : [],
   )
 
-  /** A finer syringe of the same scale (U-100, U-40, mL) when one measures this draw better. */
+  const nasalReading = computed<NasalReading | null>(() => {
+    if (state.route !== 'nasal' || !plan.value || !state.diluentMl || !dose.value) return null
+    return readNasalSpray(
+      plan.value.volumeMl,
+      plan.value.concentration,
+      state.diluentMl,
+      dose.value.unit,
+      sprayer.value,
+    )
+  })
+
+  const allNasalReadings = computed<NasalReading[]>(() => {
+    if (state.route !== 'nasal' || !plan.value || !state.diluentMl || !dose.value) return []
+    return NASAL_SPRAYERS.map((s) =>
+      readNasalSpray(
+        plan.value!.volumeMl,
+        plan.value!.concentration,
+        state.diluentMl!,
+        dose.value!.unit,
+        s,
+      ),
+    )
+  })
+
+  /**
+   * A finer syringe of the same scale (U-100, U-40, mL) when one measures this draw better, or
+   * the smallest fitting syringe across scales when the draw exceeds the current syringe's
+   * capacity (for example a 2 mL IM draw on a 1 mL syringe).
+   */
   const betterSyringe = computed(() => {
-    if (!plan.value) return null
+    if (!plan.value || state.route === 'nasal') return null
     const family = syringeCatalog.syringes.filter((s) => s.unitsPerMl === syringe.value.unitsPerMl)
     const best = suggestSyringe(plan.value.volumeMl, family)
-    return best && best.tickMl < syringe.value.tickMl ? best : null
+    if (best && best.tickMl < syringe.value.tickMl) return best
+    if (!reading.value?.fits) {
+      return suggestSyringe(plan.value.volumeMl, syringeCatalog.syringes)
+    }
+    return null
   })
 
   /**
@@ -344,9 +431,45 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
 
   const warnings = computed<CalculatorWarning[]>(() => {
     const list: CalculatorWarning[] = []
-    const r = reading.value
     const p = plan.value
-    if (!r || !p) return list
+    if (!p) return list
+    if (state.route === 'nasal') {
+      const nr = nasalReading.value
+      if (!nr) return list
+      if (p.volumeMl > (state.diluentMl ?? 0) + 1e-9) {
+        list.push({ tone: 'alert', text: 'This dose is more than the bottle contains.' })
+      } else if (nr.belowOneSpray) {
+        list.push({
+          tone: 'alert',
+          text: 'Less than 1 full spray. Add more liquid or choose a smaller-volume pump.',
+        })
+      } else if (!nr.isWholeSprays) {
+        const low = Math.floor(nr.sprays)
+        const high = Math.ceil(nr.sprays)
+        const lowDose = formatQuantity({
+          value: roundTo(nr.dosePerSpray.value * low, 4),
+          unit: nr.dosePerSpray.unit,
+        })
+        const highDose = formatQuantity({
+          value: roundTo(nr.dosePerSpray.value * high, 4),
+          unit: nr.dosePerSpray.unit,
+        })
+        list.push({
+          tone: 'notice',
+          text: `Spray pumps deliver whole sprays: ${sprayLabel(low)} = ${lowDose}, ${sprayLabel(high)} = ${highDose}. Adjust liquid or dose for whole sprays.`,
+        })
+      }
+      if (!nr.belowOneSpray && nr.volumeMl > 0.5 + 1e-9) {
+        list.push({
+          tone: 'notice',
+          text: 'More than 0.5 mL in one nasal dose may run off rather than absorb. Less liquid gives fewer sprays per dose.',
+        })
+      }
+      return list
+    }
+
+    const r = reading.value
+    if (!r) return list
     if (p.volumeMl > (state.diluentMl ?? 0) + 1e-9) {
       list.push({ tone: 'alert', text: 'This dose is more than the vial contains.' })
     }
@@ -361,8 +484,10 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
         text: 'Too small to measure on this syringe. Use a finer syringe or more water.',
       })
     }
-    const comfort = comfortWarning(p.volumeMl, r.syringe)
-    if (comfort) list.push(comfort)
+    if (isInjectableRoute(state.route)) {
+      const comfort = comfortWarning(p.volumeMl, r.syringe)
+      if (comfort) list.push(comfort)
+    }
     if (r.syringe.unitsPerMl === 40) {
       list.push({
         tone: 'notice',
@@ -376,11 +501,14 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     state,
     peptide,
     isBlend,
+    availableRoutes,
+    diluentPresets,
     doseComponent,
     dosePresetSource,
     solutionColor,
     doseUnits,
     syringe,
+    sprayer,
     vial,
     dose,
     missingInputs,
@@ -388,9 +516,19 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     error,
     reading,
     allReadings,
+    nasalReading,
+    allNasalReadings,
     betterSyringe,
     componentDoses,
     warnings,
-    actions: { selectPeptide, selectCustom, selectCustomBlend, setDoseBy, setDoseUnit, setDrawMl },
+    actions: {
+      selectPeptide,
+      selectCustom,
+      selectCustomBlend,
+      setRoute,
+      setDoseBy,
+      setDoseUnit,
+      setDrawMl,
+    },
   }
 }

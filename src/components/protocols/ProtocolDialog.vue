@@ -13,7 +13,20 @@ import {
   type Course,
   type Schedule,
 } from '@/domain/schedule'
-import { INJECTION_SITES, SITE_LABELS, type InjectionSite, type SiteMode } from '@/domain/sites'
+import {
+  defaultRouteFor,
+  isInjectableRoute,
+  ROUTE_LABELS,
+  routesForPeptide,
+  type AdministrationRoute,
+} from '@/domain/routes'
+import {
+  isValidSiteForRoute,
+  SITE_LABELS,
+  sitesForRoute,
+  type InjectionSite,
+  type SiteMode,
+} from '@/domain/sites'
 import {
   areCompatible,
   convert,
@@ -57,6 +70,7 @@ interface Form {
   plannedDoseUnit: AmountUnit
   courseWeeks: string
   courseStartOn: string
+  route: AdministrationRoute
   site: InjectionSite | null
   siteMode: SiteMode
   notes: string
@@ -69,6 +83,7 @@ const form = reactive<Form>({
   plannedDoseUnit: 'mg',
   courseWeeks: '',
   courseStartOn: '',
+  route: 'subq',
   site: null,
   siteMode: 'rotate',
   notes: '',
@@ -77,6 +92,17 @@ const form = reactive<Form>({
 const scheduleValid = ref(true)
 
 const levels = computed(() => (form.key ? protocols.levelsOf(form.key) : null))
+const availableRoutes = computed<readonly AdministrationRoute[]>(() => {
+  const key = form.key
+  if (!key) return ['subq']
+  const peptide = findPeptide(key)
+  const set = new Set<AdministrationRoute>(routesForPeptide(peptide))
+  for (const v of shelf.vialsOf(key)) set.add(v.route)
+  if (props.protocol) set.add(props.protocol.route)
+  return [...set]
+})
+const routeSites = computed(() => sitesForRoute(form.route))
+const showSites = computed(() => isInjectableRoute(form.route) && routeSites.value.length > 0)
 const doseUnits = computed<AmountUnit[]>(() => {
   const key = form.key
   if (!key) return ['mg', 'mcg']
@@ -98,6 +124,9 @@ watch(
       (key
         ? doseUnitsFor(shelf.vialsOf(key)[0]?.unit ?? findPeptide(key)?.vialUnit ?? 'mg')[0]!
         : 'mg')
+    const defaultRoute =
+      p?.route ??
+      (key ? (shelf.vialsOf(key)[0]?.route ?? defaultRouteFor(findPeptide(key))) : 'subq')
     Object.assign(form, {
       key,
       schedule: p
@@ -107,6 +136,7 @@ watch(
       plannedDoseUnit: defaultUnit,
       courseWeeks: p?.course ? String(p.course.weeks) : '',
       courseStartOn: p?.course?.startOn ?? fileDate(now.value),
+      route: defaultRoute,
       site: p?.site ?? null,
       siteMode: p?.siteMode ?? 'rotate',
       notes: p?.notes ?? '',
@@ -118,6 +148,13 @@ watch(
 watch(doseUnits, (units) => {
   if (!units.includes(form.plannedDoseUnit)) form.plannedDoseUnit = units[0]!
 })
+
+watch(
+  () => form.route,
+  (next) => {
+    if (!isValidSiteForRoute(form.site, next)) form.site = null
+  },
+)
 
 const parsedPlannedDose = computed<{ dose: Quantity | null; error?: string }>(() => {
   const raw = form.plannedDose.trim()
@@ -182,14 +219,16 @@ const scheduleLabel = computed(() => scheduleText(form.schedule, formatTimeOfDay
 function save() {
   if (!valid.value) return
   const key = form.key!
+  const site = showSites.value && isValidSiteForRoute(form.site, form.route) ? form.site : null
   emit('save', {
     key,
     name: props.products.find((p) => p.key === key)?.name ?? props.name ?? key,
     schedule: form.schedule,
     plannedDose: parsedPlannedDose.value.dose,
     course: parsedCourse.value.course,
-    site: form.site,
-    siteMode: form.site ? form.siteMode : null,
+    route: form.route,
+    site,
+    siteMode: site ? form.siteMode : null,
     notes: form.notes.trim(),
   })
 }
@@ -255,7 +294,22 @@ function save() {
             />
           </div>
 
-          <fieldset class="protocol-dialog__sites">
+          <div v-if="availableRoutes.length > 1">
+            <p class="pc-label">Administration</p>
+            <v-btn-toggle
+              v-model="form.route"
+              role="group"
+              mandatory
+              density="comfortable"
+              aria-label="Administration route"
+            >
+              <v-btn v-for="r in availableRoutes" :key="r" :value="r">
+                {{ ROUTE_LABELS[r] }}
+              </v-btn>
+            </v-btn-toggle>
+          </div>
+
+          <fieldset v-if="showSites" class="protocol-dialog__sites">
             <legend class="pc-label">Injection site (optional)</legend>
             <v-chip-group
               :model-value="form.site ?? undefined"
@@ -264,7 +318,7 @@ function save() {
               @update:model-value="form.site = ($event as InjectionSite | undefined) ?? null"
             >
               <v-chip
-                v-for="site in INJECTION_SITES"
+                v-for="site in routeSites"
                 :key="site"
                 :value="site"
                 :aria-pressed="form.site === site"

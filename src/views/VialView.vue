@@ -11,6 +11,7 @@ import { useNow } from '@/composables/useNow'
 import { findPeptide } from '@/data'
 import type { NewVial } from '@/db/repository'
 import { concentrationOf } from '@/domain/reconstitution'
+import { ROUTE_LABELS } from '@/domain/routes'
 import { roundTo, unitLabel } from '@/domain/units'
 import { sameProductKey } from '@/domain/vials'
 import { daysBetween, formatRelativeDays } from '@/services/time'
@@ -148,7 +149,15 @@ async function deleteVial() {
         >
           {{ peptideName }}
         </v-btn>
-        <p class="pc-eyebrow">{{ vial.status === 'archived' ? 'Archived vial' : 'Vial' }}</p>
+        <p class="pc-eyebrow">
+          {{
+            vial.status === 'archived'
+              ? 'Archived vial'
+              : vial.route === 'subq'
+                ? 'Vial'
+                : `${ROUTE_LABELS[vial.route]} vial`
+          }}
+        </p>
         <div class="vial-title-row">
           <h1 class="vial-title pc-display text-headline-large">{{ shelf.displayName(vial) }}</h1>
           <div class="vial-manage" aria-label="Manage vial" role="group">

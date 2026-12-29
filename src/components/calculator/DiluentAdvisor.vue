@@ -4,6 +4,14 @@ import { useDiluentAdvisor, type MixContext } from '@/composables/useDiluentAdvi
 import type { InjectionSiteNote } from '@/domain/catalog'
 import type { Concentration } from '@/domain/reconstitution'
 import type { DiluentOption, DiluentProblem, MarkFit } from '@/domain/diluent'
+import {
+  DEFAULT_SPRAYER_ID,
+  findSprayer,
+  sprayLabel,
+  type NasalDiluentOption,
+  type NasalDiluentProblem,
+  type NasalReading,
+} from '@/domain/nasal'
 import { scaleLabel, type SyringeReading } from '@/domain/syringe'
 import { formatQuantity, roundTo, unitLabel, type Quantity } from '@/domain/units'
 import BottomSheet from '@/components/common/BottomSheet.vue'
@@ -28,11 +36,15 @@ watch(
 )
 
 const VIAL_SIZES_ML = [2, 3, 5, 10]
+const BOTTLE_SIZES_ML = [5, 10, 15, 30]
 
 const mixLabel = computed(() => {
-  const { peptide, vial, syringe } = props.context
+  const { peptide, vial, syringe, sprayer } = props.context
   const name = peptide?.name ?? 'Custom peptide'
-  return vial ? `${name} · ${formatQuantity(vial)} · ${syringe.label}` : name
+  const device = advisor.isNasal.value
+    ? (sprayer ?? findSprayer(DEFAULT_SPRAYER_ID)).label
+    : syringe.label
+  return vial ? `${name} · ${formatQuantity(vial)} · ${device}` : name
 })
 
 const doseRangeLabel = computed(() => {
@@ -59,6 +71,13 @@ function readingRange(low: SyringeReading, high: SyringeReading): string {
 
 const drawLabel = (o: DiluentOption) => readingRange(o.low, o.high)
 
+function sprayRange(low: NasalReading, high: NasalReading): string {
+  if (Math.abs(low.sprays - high.sprays) < 1e-9) return sprayLabel(low.sprays)
+  return `${roundTo(low.sprays, 2)}–${sprayLabel(high.sprays)}`
+}
+
+const nasalDrawLabel = (o: NasalDiluentOption) => sprayRange(o.low, o.high)
+
 function tagsFor(o: DiluentOption) {
   const tags: { text: string; tone: string }[] = []
   if (o === advisor.best.value) tags.push({ text: 'Recommended', tone: 'brand' })
@@ -72,6 +91,15 @@ function tagsFor(o: DiluentOption) {
   return tags
 }
 
+function nasalTagsFor(o: NasalDiluentOption) {
+  const tags: { text: string; tone: string }[] = []
+  if (o === advisor.nasalBest.value) tags.push({ text: 'Recommended', tone: 'brand' })
+  if (o.sprayFit === 'on') tags.push({ text: 'Whole sprays', tone: 'good' })
+  if (!o.comfortable) tags.push({ text: 'Many sprays per dose', tone: 'notice' })
+  if (!o.fitsBottle) tags.push({ text: 'Needs a larger bottle', tone: 'notice' })
+  return tags
+}
+
 const PROBLEMS: Record<DiluentProblem, string> = {
   'too-large':
     "Your largest dose doesn't fit in one syringe at any dilution. Choose a larger syringe.",
@@ -82,7 +110,20 @@ const PROBLEMS: Record<DiluentProblem, string> = {
   'more-than-vial': 'Your largest dose is more than this vial contains.',
 }
 
+const NASAL_PROBLEMS: Record<NasalDiluentProblem, string> = {
+  'too-large': 'Your largest dose needs too many sprays at any volume. Use a higher-output pump.',
+  'too-small':
+    'Your smallest dose is under 1 spray, even at 30 mL. Choose a smaller-volume pump or smaller vial.',
+  'range-too-wide':
+    'No single liquid volume works for both your smallest and largest dose. Narrow the range.',
+  'more-than-vial': 'Your largest dose is more than this vial contains.',
+}
+
 const problem = computed(() => {
+  if (advisor.isNasal.value) {
+    const p = advisor.nasalAdvice.value?.problem
+    return p ? NASAL_PROBLEMS[p] : advisor.error.value
+  }
   const p = advisor.advice.value?.problem
   return p ? PROBLEMS[p] : advisor.error.value
 })
@@ -93,13 +134,29 @@ const MARK_PHRASE: Record<MarkFit, string> = {
   between: 'as near a mark as this syringe allows',
 }
 
+const SPRAY_PHRASE: Record<MarkFit, string> = {
+  on: 'on whole sprays',
+  near: 'close to whole sprays',
+  between: 'closest to whole sprays',
+}
+
 /** Why the recommendation won, stated from its actual result rather than its intent. */
 const reason = computed(() => {
+  if (advisor.isNasal.value) {
+    const b = advisor.nasalBest.value
+    if (!b) return ''
+    const bottle = b.fitsBottle ? 'Fits your bottle' : 'Needs a larger bottle'
+    return `${bottle} and lands ${SPRAY_PHRASE[b.sprayFit]}.`
+  }
   const b = advisor.best.value
   if (!b) return ''
   const vial = b.fitsVial ? 'Fits your vial' : 'Needs a larger vial'
   return `${vial}, keeps each dose in one syringe and ${MARK_PHRASE[b.marks]}, and is as dilute as that allows.`
 })
+
+const chosenWaterMl = computed(() =>
+  advisor.isNasal.value ? advisor.nasalSelected.value?.waterMl : advisor.selected.value?.waterMl,
+)
 
 /** The gentler volume, rounded up to a measurable half mL, when the vial cannot hold it. */
 const gentlerNeedsMl = computed(() => {
@@ -109,8 +166,8 @@ const gentlerNeedsMl = computed(() => {
 })
 
 function choose() {
-  if (!advisor.selected.value) return
-  emit('choose', advisor.selected.value.waterMl)
+  if (chosenWaterMl.value === undefined) return
+  emit('choose', chosenWaterMl.value)
   open.value = false
 }
 </script>
@@ -170,17 +227,66 @@ function choose() {
       <PresetPicker
         v-model="state.vialCapacityMl"
         input-id="vial-capacity"
-        label="Vial size"
-        :presets="VIAL_SIZES_ML"
+        :label="advisor.isNasal.value ? 'Bottle size' : 'Vial size'"
+        :presets="advisor.isNasal.value ? BOTTLE_SIZES_ML : VIAL_SIZES_ML"
         unit-label="mL"
-        hint="How much the glass vial holds."
+        :hint="
+          advisor.isNasal.value
+            ? 'How much the nasal spray bottle holds.'
+            : 'How much the glass vial holds.'
+        "
       />
       <section aria-label="Water volumes" aria-live="polite" class="pc-stack">
         <v-alert v-if="problem" type="warning" variant="tonal" density="compact">
           {{ problem }}
         </v-alert>
 
-        <template v-else-if="advisor.selected.value">
+        <template v-else-if="advisor.isNasal.value && advisor.nasalSelected.value">
+          <div>
+            <div class="advisor__headline">
+              <span class="pc-muted">Mix with</span>
+              <span class="advisor__value pc-num" data-testid="advisor-water">{{
+                advisor.nasalSelected.value.waterMl
+              }}</span>
+              <span class="advisor__unit">mL</span>
+            </div>
+            <p class="pc-muted pc-num">
+              {{ formatQuantity(advisor.nasalSelected.value.low.dosePerSpray) }}/spray ·
+              {{ doseRangeLabel }} is {{ nasalDrawLabel(advisor.nasalSelected.value) }}
+            </p>
+          </div>
+
+          <div role="radiogroup" aria-label="Liquid volume" class="advisor__options">
+            <button
+              v-for="o in advisor.nasalOptions.value"
+              :key="o.waterMl"
+              type="button"
+              role="radio"
+              :aria-checked="o === advisor.nasalSelected.value"
+              :class="[
+                'advisor__option',
+                { 'advisor__option--on': o === advisor.nasalSelected.value },
+              ]"
+              @click="advisor.actions.select(o.waterMl)"
+            >
+              <span class="advisor__water pc-num">{{ o.waterMl }} mL</span>
+              <span class="pc-num pc-muted">{{ formatQuantity(o.low.dosePerSpray) }}/spray</span>
+              <span class="pc-num text-end">{{ nasalDrawLabel(o) }}</span>
+              <span class="advisor__tags">
+                <span
+                  v-for="t in nasalTagsFor(o)"
+                  :key="t.text"
+                  :class="['pc-badge', `pc-badge--${t.tone}`]"
+                  ><span class="pc-badge__dot" />{{ t.text }}</span
+                >
+              </span>
+            </button>
+          </div>
+
+          <p class="text-body-small pc-faint">{{ reason }}</p>
+        </template>
+
+        <template v-else-if="!advisor.isNasal.value && advisor.selected.value">
           <div>
             <div class="advisor__headline">
               <span class="pc-muted">Add</span>
@@ -277,8 +383,8 @@ function choose() {
     <v-card-actions>
       <v-spacer />
       <v-btn variant="text" @click="open = false">Cancel</v-btn>
-      <v-btn color="primary" variant="flat" :disabled="!advisor.selected.value" @click="choose">
-        {{ advisor.selected.value ? `Use ${advisor.selected.value.waterMl} mL` : 'Use' }}
+      <v-btn color="primary" variant="flat" :disabled="chosenWaterMl === undefined" @click="choose">
+        {{ chosenWaterMl !== undefined ? `Use ${chosenWaterMl} mL` : 'Use' }}
       </v-btn>
     </v-card-actions>
   </BottomSheet>

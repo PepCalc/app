@@ -1,3 +1,5 @@
+import type { AdministrationRoute } from './routes'
+
 /** Supported injection sites across PepCalc (Gliplog's sites plus glutes left and right). */
 export const INJECTION_SITES = [
   'abdomen-left',
@@ -11,6 +13,16 @@ export const INJECTION_SITES = [
 ] as const
 
 export type InjectionSite = (typeof INJECTION_SITES)[number]
+
+/** Intramuscular sites exclude the abdomen: muscle injections use glute, thigh or upper arm. */
+const IM_SITES: readonly InjectionSite[] = [
+  'glute-left',
+  'glute-right',
+  'thigh-left',
+  'thigh-right',
+  'arm-left',
+  'arm-right',
+]
 
 const SITE_MODES = ['rotate', 'fixed'] as const
 export type SiteMode = (typeof SITE_MODES)[number]
@@ -27,18 +39,43 @@ export const SITE_LABELS: Record<InjectionSite, string> = {
   'glute-right': 'Glute, right',
 }
 
+/** Anatomical sites valid for a route: all 8 for SubQ, muscle sites for IM, none for nasal. */
+export function sitesForRoute(route: AdministrationRoute = 'subq'): readonly InjectionSite[] {
+  if (route === 'nasal') return []
+  if (route === 'im') return IM_SITES
+  return INJECTION_SITES
+}
+
 export function isValidInjectionSite(value: unknown): value is InjectionSite {
   return typeof value === 'string' && INJECTION_SITES.includes(value as InjectionSite)
+}
+
+export function isValidSiteForRoute(
+  value: unknown,
+  route: AdministrationRoute = 'subq',
+): value is InjectionSite {
+  return typeof value === 'string' && sitesForRoute(route).includes(value as InjectionSite)
 }
 
 export function isValidSiteMode(value: unknown): value is SiteMode {
   return typeof value === 'string' && SITE_MODES.includes(value as SiteMode)
 }
 
-/** The site that follows `lastSite` in rotation order, wrapping around at the end. */
-export function nextRotationSite(lastSite: InjectionSite): InjectionSite {
-  const index = INJECTION_SITES.indexOf(lastSite)
-  return INJECTION_SITES[(index + 1) % INJECTION_SITES.length]!
+/** The site that follows `lastSite` in rotation order for `route`, wrapping around at the end. */
+export function nextRotationSite(lastSite: InjectionSite): InjectionSite
+export function nextRotationSite(
+  lastSite: InjectionSite,
+  route: AdministrationRoute,
+): InjectionSite | null
+export function nextRotationSite(
+  lastSite: InjectionSite,
+  route: AdministrationRoute = 'subq',
+): InjectionSite | null {
+  const sites = sitesForRoute(route)
+  if (sites.length === 0) return null
+  const index = sites.indexOf(lastSite)
+  if (index === -1) return sites[0]!
+  return sites[(index + 1) % sites.length]!
 }
 
 export interface SiteSuggestion {
@@ -50,23 +87,27 @@ export interface SiteSuggestion {
 
 /**
  * Picks the suggested injection site for a new draw from the peptide's protocol setting and the
- * last logged draw site. Fixed protocols always prefill the configured site; rotating protocols
- * start from the configured site and advance from the last logged draw; unconfigured protocols
- * leave prefill null while still suggesting the next rotation site after a previous draw.
+ * last logged draw site, filtered to sites valid for `route`. Nasal doses never suggest a site;
+ * IM rotation cycles only through muscle sites.
  */
 export function suggestedSiteFor(
   protocol: { site: InjectionSite | null; siteMode: SiteMode | null } | undefined,
   lastDrawSite: InjectionSite | null,
+  route: AdministrationRoute = 'subq',
 ): SiteSuggestion {
-  if (protocol?.site) {
-    if (protocol.siteMode === 'fixed') {
-      return { prefill: protocol.site, nextInRotation: null }
+  if (route === 'nasal') return { prefill: null, nextInRotation: null }
+  const protocolSite =
+    protocol?.site && isValidSiteForRoute(protocol.site, route) ? protocol.site : null
+  const validLast = lastDrawSite && isValidSiteForRoute(lastDrawSite, route) ? lastDrawSite : null
+  if (protocolSite) {
+    if (protocol?.siteMode === 'fixed') {
+      return { prefill: protocolSite, nextInRotation: null }
     }
-    const next = lastDrawSite ? nextRotationSite(lastDrawSite) : protocol.site
+    const next = validLast ? nextRotationSite(validLast, route) : protocolSite
     return { prefill: next, nextInRotation: next }
   }
   return {
     prefill: null,
-    nextInRotation: lastDrawSite ? nextRotationSite(lastDrawSite) : null,
+    nextInRotation: validLast ? nextRotationSite(validLast, route) : null,
   }
 }

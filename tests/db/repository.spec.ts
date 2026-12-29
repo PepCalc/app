@@ -101,6 +101,51 @@ describe('repository', () => {
     await repo.setSetting('defaultSyringeId', 'u100-0.5ml')
     expect(await repo.getSetting('defaultSyringeId')).toBe('u100-0.5ml')
   })
+
+  it('sanitizes incompatible sites for IM and nasal routes on draws and protocols', async () => {
+    const repo = createRepository(db, fixedClock)
+    const vial = await repo.addVial({ ...vialInput, route: 'nasal' })
+    expect(vial.route).toBe('nasal')
+
+    const nasalDraw = await repo.addDraw({
+      vialId: vial.id,
+      takenAt: '2026-10-21T08:00:00.000Z',
+      dose: { value: 200, unit: 'mcg' },
+      volumeMl: 0.2,
+      syringeId: 'spray-0.1ml',
+      route: 'nasal',
+      site: 'abdomen-left',
+      notes: '',
+    })
+    expect(nasalDraw.site).toBeNull()
+
+    const imProto = await repo.addProtocol({
+      key: 'name:glutathione',
+      name: 'Glutathione',
+      schedule: { kind: 'asNeeded' },
+      plannedDose: null,
+      course: null,
+      route: 'im',
+      site: 'abdomen-left',
+      siteMode: 'rotate',
+      notes: '',
+    })
+    expect(imProto.route).toBe('im')
+    expect(imProto.site).toBeNull()
+    expect(imProto.siteMode).toBeNull()
+
+    await repo.updateProtocol(imProto.id, { site: 'glute-left', siteMode: 'fixed' })
+    expect((await repo.listProtocols())[0]).toMatchObject({
+      site: 'glute-left',
+      siteMode: 'fixed',
+    })
+    await repo.updateProtocol(imProto.id, { route: 'nasal' })
+    expect((await repo.listProtocols())[0]).toMatchObject({
+      route: 'nasal',
+      site: null,
+      siteMode: null,
+    })
+  })
 })
 
 describe('backup', () => {
@@ -436,7 +481,7 @@ describe('journal', () => {
   it('round-trips everything through a backup file', async () => {
     await seed()
     const parsed = parseBackup(JSON.stringify(await exportBackup(db, fixedClock)))
-    expect(parsed.version).toBe(8)
+    expect(parsed.version).toBe(9)
     expect(parsed.measurements).toHaveLength(1)
     expect(parsed.symptoms).toHaveLength(1)
     expect(parsed.glucose).toHaveLength(2)
