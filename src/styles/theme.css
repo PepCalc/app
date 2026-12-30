@@ -276,6 +276,37 @@
     overscroll-behavior: none;
   }
 
+  /*
+   * Menus (every v-select list and v-menu) default to Vuetify's `reposition` scroll strategy,
+   * which leaves the page scrollable. A short list that does not scroll, or a long one at its
+   * end, then hands the swipe to whatever sits behind it: the page, or the dialog holding the
+   * field. Lock the root and any open dialog body while a menu is open, and keep a menu's own
+   * scrolling inside it.
+   */
+  html:has(.v-menu.v-overlay--active),
+  html:has(.v-menu.v-overlay--active) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body:has(.v-menu.v-overlay--active) .v-dialog > .v-overlay__content > .v-card,
+  body:has(.v-menu.v-overlay--active)
+    .v-dialog--scrollable
+    > .v-overlay__content
+    > .v-card
+    > .v-card-text {
+    overflow-y: hidden;
+  }
+
+  .v-dialog > .v-overlay__content > .v-card,
+  .v-dialog--scrollable > .v-overlay__content > .v-card > .v-card-text,
+  .v-menu > .v-overlay__content > .v-sheet,
+  .v-menu > .v-overlay__content > .v-list,
+  .v-menu > .v-overlay__content > .v-card,
+  .v-menu .v-list {
+    overscroll-behavior: contain;
+  }
+
   .v-overlay__scrim {
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);

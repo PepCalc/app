@@ -607,6 +607,68 @@ test('the disclaimer blocks scrolling the page behind it until accepted', async 
   await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
 })
 
+/** A finger swipe sent as raw touches through the DevTools protocol (Chromium only). */
+async function swipe(page: Page, x: number, fromY: number, toY: number) {
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: Math.round(x), y: Math.round(y) }],
+    })
+  await send('touchStart', fromY)
+  for (let i = 1; i <= 10; i++) await send('touchMove', fromY + ((toY - fromY) * i) / 10)
+  await send('touchEnd')
+  await cdp.detach()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+}
+
+test('swiping an open dropdown scrolls neither the page nor the dialog behind it', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'raw touch input needs the DevTools protocol')
+  // Short enough that the page, the peptide list and the draw dialog all scroll.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 })
+  await openCalculator(page)
+  await page.evaluate(() => window.scrollTo(0, 120))
+  await page.locator('.v-select').first().click()
+  const menu = page.locator('.v-overlay--active .v-select__content')
+  await expect(menu).toBeVisible()
+  // Wait for the open transition so the swipe spans the full list instead of registering as a tap.
+  await expect.poll(async () => (await menu.boundingBox())?.height ?? 0).toBeGreaterThan(200)
+  const box = (await menu.boundingBox())!
+  for (let i = 0; i < 3; i++) {
+    await swipe(page, box.x + box.width / 2, box.y + box.height - 20, box.y + 20)
+  }
+  // The list scrolls itself; once at its end the page behind it stays put.
+  expect(await menu.locator('.v-list').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await swipe(page, 8, box.y + box.height - 20, box.y + 20)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 600)
+  expect(await page.evaluate(() => window.scrollY)).toBe(120)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
+
+  await page.getByRole('button', { name: 'Save vial to shelf' }).click()
+  await expect(page.getByText('From your shelf')).toBeVisible()
+  await page.getByRole('link', { name: 'Stack', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Log a draw' })
+  const body = dialog.locator('.v-card-text')
+  await body.evaluate((el) => (el.scrollTop = 60))
+  await dialog.locator('.v-select').filter({ hasText: 'Syringe' }).click()
+  await expect(menu).toBeVisible()
+  // Clicking scrolls the field into view, so the baseline is taken with the menu open.
+  const before = await body.evaluate((el) => el.scrollTop)
+  expect(before).toBeGreaterThan(0)
+  const card = (await body.boundingBox())!
+  await swipe(page, card.x + 8, card.y + card.height - 10, card.y + 10)
+  await page.mouse.move(card.x + 8, card.y + card.height / 2)
+  await page.mouse.wheel(0, 400)
+  expect(await body.evaluate((el) => el.scrollTop)).toBe(before)
+})
+
 test.describe('install guide on iOS Chrome', () => {
   test.use({
     userAgent:
