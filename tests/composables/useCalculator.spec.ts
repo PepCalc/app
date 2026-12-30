@@ -210,4 +210,57 @@ describe('useCalculator', () => {
     expect(calc.state.doseValue).toBe(300)
     expect(calc.nasalReading.value?.sprays).toBeCloseTo(3, 9)
   })
+
+  it('loads a shelf vial, locks composition fields, and warns when dose exceeds remaining supply', () => {
+    const calc = useCalculator({ peptideId: 'tirzepatide' })
+    expect(calc.isLocked.value).toBe(false)
+    expect(calc.concentration.value?.perMl).toBeCloseTo(10 / 3, 6)
+
+    calc.actions.loadVial({
+      id: 'vial-1',
+      peptideId: 'semaglutide',
+      name: 'Semaglutide',
+      route: 'subq',
+      amount: 5,
+      unit: 'mg',
+      diluentMl: 2,
+      components: null,
+      dose: { value: 0.5, unit: 'mg' },
+      deviceId: 'u100-0.5ml',
+    })
+
+    expect(calc.isLocked.value).toBe(true)
+    expect(calc.state.vialAmount).toBe(5)
+    expect(calc.state.diluentMl).toBe(2)
+    expect(calc.state.syringeId).toBe('u100-0.5ml')
+    expect(calc.reading.value?.scaleValue).toBeCloseTo(20, 9)
+
+    // Locked actions do not mutate vial identity, route, contents, or water.
+    calc.actions.selectPeptide('bpc-157')
+    calc.actions.setVialAmount(10)
+    calc.actions.setDiluentMl(5)
+    calc.actions.setRoute('im')
+    expect(calc.state.peptideId).toBe('semaglutide')
+    expect(calc.state.vialAmount).toBe(5)
+    expect(calc.state.diluentMl).toBe(2)
+    expect(calc.state.route).toBe('subq')
+
+    // Remaining supply alert appears when dose exceeds what is left in the vial.
+    calc.actions.setRemainingSupply({ amount: 0.25, unit: 'mg', volumeMl: 0.1 })
+    expect(calc.warnings.value.map((w) => w.text)).toContain(
+      'This dose exceeds the 0.25 mg left in this vial.',
+    )
+
+    calc.actions.setDoseValue(0.25)
+    expect(calc.warnings.value).toEqual([])
+
+    calc.actions.clearDose()
+    expect(calc.dose.value).toBeNull()
+    expect(calc.concentration.value?.perMl).toBeCloseTo(2.5, 9)
+
+    calc.actions.unlockVial()
+    expect(calc.isLocked.value).toBe(false)
+    calc.actions.selectPeptide('bpc-157')
+    expect(calc.state.peptideId).toBe('bpc-157')
+  })
 })

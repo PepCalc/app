@@ -25,9 +25,10 @@ export async function openUnitsScreen(_page: Page) {}
 
 /** Ensures a vial exists so Log -> Draw can be logged from the first screen. */
 export async function prepareDoseTarget(page: Page) {
-  await page.getByRole('link', { name: 'Calculator', exact: true }).first().click()
+  await page.getByRole('link', { name: 'Stack', exact: true }).first().click()
+  await page.getByRole('link', { name: 'Add a vial' }).click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
 }
 
 export async function fillNewDose(page: Page) {
@@ -54,12 +55,9 @@ export async function deleteDoseEntry(page: Page) {
 
 /** Seeds a vial and weekly schedule from Today's empty state, then returns to Today. */
 export async function prepareTodaySchedule(page: Page) {
-  await page.getByRole('link', { name: 'Open the calculator' }).click()
+  await page.getByRole('link', { name: 'Add a vial' }).click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
-
-  await page.getByRole('link', { name: 'Stack', exact: true }).first().click()
-  await page.getByRole('link', { name: /^Tirzepatide/ }).click()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
   await page.getByRole('button', { name: 'Add a schedule' }).click()
   const dialog = page.getByRole('dialog').filter({ hasText: 'Add a protocol' })
   await dialog.locator('.v-select').filter({ hasText: 'How often' }).click()

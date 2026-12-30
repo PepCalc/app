@@ -18,12 +18,20 @@ import {
 import {
   DEFAULT_SPRAYER_ID,
   findSprayer,
+  isSprayerId,
   NASAL_SPRAYERS,
   readNasalSpray,
   sprayLabel,
   type NasalReading,
 } from '@/domain/nasal'
-import { doseForVolume, InvalidInputError, planDraw, type DrawPlan } from '@/domain/reconstitution'
+import {
+  concentrationOf,
+  doseForVolume,
+  InvalidInputError,
+  planDraw,
+  type Concentration,
+  type DrawPlan,
+} from '@/domain/reconstitution'
 import {
   defaultRouteFor,
   isInjectableRoute,
@@ -63,6 +71,25 @@ export interface CustomBlendChoice {
   components: BlendComponent[]
 }
 
+export interface LoadedVialInput {
+  id: string
+  peptideId: string | null
+  name: string
+  route: AdministrationRoute
+  amount: number
+  unit: AmountUnit
+  diluentMl: number
+  components: readonly BlendComponent[] | null
+  dose?: Quantity | null
+  deviceId?: string | null
+}
+
+export interface RemainingSupply {
+  amount: number
+  unit: AmountUnit
+  volumeMl: number
+}
+
 export interface CalculatorInput {
   peptideId: string
   customName: string
@@ -77,6 +104,10 @@ export interface CalculatorInput {
   syringeId: string
   sprayerId: string
   components: BlendComponent[]
+  /** Shelf vial id when locked to an existing vial; null in scratch/new-vial mode. */
+  lockedVialId: string | null
+  /** Remaining peptide and liquid in the locked shelf vial, if known. */
+  remainingSupply: RemainingSupply | null
 }
 
 export interface CalculatorWarning {
@@ -149,9 +180,13 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     syringeId: syringeCatalog.defaultSyringeId,
     sprayerId: DEFAULT_SPRAYER_ID,
     components: [],
+    lockedVialId: null,
+    remainingSupply: null,
     ...defaultsFor(findPeptide(firstPeptide)),
     ...initial,
   })
+
+  const isLocked = computed(() => state.lockedVialId !== null)
 
   const peptide = computed(() => findPeptide(state.peptideId))
   const isBlend = computed(() => peptide.value?.kind === 'blend' || state.components.length > 1)
@@ -181,6 +216,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
 
   /** Switches administration route and aligns liquid presets when moving to or from nasal. */
   function setRoute(next: AdministrationRoute) {
+    if (state.lockedVialId !== null) return
     const prev = state.route
     if (prev === next) return
     state.route = next
@@ -245,6 +281,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   }
 
   function selectPeptide(id: string) {
+    if (state.lockedVialId !== null) return
     state.peptideId = id
     Object.assign(state, defaultsFor(findPeptide(id)))
     if (id === CUSTOM_PEPTIDE) {
@@ -255,6 +292,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   }
 
   function selectCustom(choice: CustomPeptideChoice) {
+    if (state.lockedVialId !== null) return
     state.peptideId = CUSTOM_PEPTIDE
     state.customName = choice.name.trim()
     state.route = 'subq'
@@ -268,6 +306,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   }
 
   function selectCustomBlend(choice: CustomBlendChoice) {
+    if (state.lockedVialId !== null) return
     const components = choice.components.map((c) => ({
       name: c.name.trim(),
       amountMg: c.amountMg,
@@ -283,11 +322,99 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     Object.assign(state, defaultBlendDose(components, 'mg'))
   }
 
+  /** Loads an existing shelf vial and locks peptide, route, contents, and diluent. */
+  function loadVial(spec: LoadedVialInput) {
+    state.lockedVialId = null
+    const targetPeptideId = spec.peptideId ?? CUSTOM_PEPTIDE
+    state.peptideId = targetPeptideId
+    Object.assign(state, defaultsFor(findPeptide(targetPeptideId)))
+    state.customName = spec.peptideId ? '' : spec.name
+    state.route = spec.route
+    state.vialAmount = spec.amount
+    state.vialUnit = spec.unit
+    state.diluentMl = spec.diluentMl
+    state.components = spec.components?.map((c) => ({ ...c })) ?? []
+
+    if (spec.dose && areCompatible(spec.dose.unit, spec.unit)) {
+      state.doseBy = null
+      state.doseValue = spec.dose.value
+      state.doseUnit = spec.dose.unit
+    } else if (state.components.length > 1) {
+      Object.assign(state, defaultBlendDose(state.components, spec.unit))
+    } else if (!spec.peptideId) {
+      state.doseBy = null
+      state.doseValue = null
+      state.doseUnit = doseUnitsFor(spec.unit)[0]!
+    }
+
+    if (spec.route === 'nasal') {
+      if (isSprayerId(spec.deviceId)) state.sprayerId = spec.deviceId!
+    } else if (spec.deviceId && syringeCatalog.syringes.some((s) => s.id === spec.deviceId)) {
+      state.syringeId = spec.deviceId
+    }
+
+    state.lockedVialId = spec.id
+  }
+
+  function unlockVial() {
+    state.lockedVialId = null
+    state.remainingSupply = null
+  }
+
+  function setRemainingSupply(supply: RemainingSupply | null) {
+    state.remainingSupply = supply
+  }
+
+  function clearDose() {
+    state.doseValue = null
+  }
+
+  function setCustomName(name: string) {
+    if (state.lockedVialId !== null) return
+    state.customName = name
+  }
+
+  function setVialAmount(amount: number | null) {
+    if (state.lockedVialId !== null) return
+    state.vialAmount = amount
+  }
+
+  function setVialUnit(unit: AmountUnit) {
+    if (state.lockedVialId !== null) return
+    state.vialUnit = unit
+  }
+
+  function setDiluentMl(ml: number | null) {
+    if (state.lockedVialId !== null) return
+    state.diluentMl = ml
+  }
+
+  function setComponentAmount(index: number, amountMg: number) {
+    if (state.lockedVialId !== null) return
+    const comp = state.components[index]
+    if (!comp) return
+    comp.amountMg = amountMg
+  }
+
+  function setDoseValue(value: number | null) {
+    state.doseValue = value
+  }
+
+  function setSyringeId(id: string) {
+    state.syringeId = id
+  }
+
+  function setSprayerId(id: string) {
+    state.sprayerId = id
+  }
+
   // A blend's vial amount is the sum of its components, so editing composition updates it.
   watch(
     () => state.components.map((c) => c.amountMg),
     () => {
-      if (state.components.length > 1) state.vialAmount = blendTotalMg(state.components)
+      if (state.lockedVialId === null && state.components.length > 1) {
+        state.vialAmount = blendTotalMg(state.components)
+      }
       if (state.doseBy !== null && state.doseBy >= state.components.length) state.doseBy = null
     },
   )
@@ -303,6 +430,15 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
   const vial = computed<Quantity | null>(() =>
     state.vialAmount ? { value: state.vialAmount, unit: state.vialUnit } : null,
   )
+  const concentration = computed<Concentration | null>(() => {
+    if (!vial.value || !state.diluentMl || state.diluentMl <= 0) return null
+    try {
+      return concentrationOf(vial.value, state.diluentMl)
+    } catch (e) {
+      if (e instanceof InvalidInputError) return null
+      throw e
+    }
+  })
   const dose = computed<Quantity | null>(() => {
     if (!state.doseValue) return null
     if (doseComponent.value && state.vialUnit !== 'iu') {
@@ -429,6 +565,18 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     }
   }
 
+  function remainingSupplyWarning(volumeMl: number): CalculatorWarning | null {
+    const rem = state.remainingSupply
+    if (!rem || !dose.value || !areCompatible(dose.value.unit, rem.unit)) return null
+    if (volumeMl > (state.diluentMl ?? 0) + 1e-9) return null
+    const needed = convert(dose.value, rem.unit).value
+    if (needed <= rem.amount + 1e-9) return null
+    return {
+      tone: 'alert',
+      text: `This dose exceeds the ${formatQuantity({ value: roundTo(rem.amount, 3), unit: rem.unit })} left in this vial.`,
+    }
+  }
+
   const warnings = computed<CalculatorWarning[]>(() => {
     const list: CalculatorWarning[] = []
     const p = plan.value
@@ -438,26 +586,32 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
       if (!nr) return list
       if (p.volumeMl > (state.diluentMl ?? 0) + 1e-9) {
         list.push({ tone: 'alert', text: 'This dose is more than the bottle contains.' })
-      } else if (nr.belowOneSpray) {
-        list.push({
-          tone: 'alert',
-          text: 'Less than 1 full spray. Add more liquid or choose a smaller-volume pump.',
-        })
-      } else if (!nr.isWholeSprays) {
-        const low = Math.floor(nr.sprays)
-        const high = Math.ceil(nr.sprays)
-        const lowDose = formatQuantity({
-          value: roundTo(nr.dosePerSpray.value * low, 4),
-          unit: nr.dosePerSpray.unit,
-        })
-        const highDose = formatQuantity({
-          value: roundTo(nr.dosePerSpray.value * high, 4),
-          unit: nr.dosePerSpray.unit,
-        })
-        list.push({
-          tone: 'notice',
-          text: `Spray pumps deliver whole sprays: ${sprayLabel(low)} = ${lowDose}, ${sprayLabel(high)} = ${highDose}. Adjust liquid or dose for whole sprays.`,
-        })
+      } else {
+        const remWarn = remainingSupplyWarning(p.volumeMl)
+        if (remWarn) list.push(remWarn)
+      }
+      if (p.volumeMl <= (state.diluentMl ?? 0) + 1e-9) {
+        if (nr.belowOneSpray) {
+          list.push({
+            tone: 'alert',
+            text: 'Less than 1 full spray. Add more liquid or choose a smaller-volume pump.',
+          })
+        } else if (!nr.isWholeSprays) {
+          const low = Math.floor(nr.sprays)
+          const high = Math.ceil(nr.sprays)
+          const lowDose = formatQuantity({
+            value: roundTo(nr.dosePerSpray.value * low, 4),
+            unit: nr.dosePerSpray.unit,
+          })
+          const highDose = formatQuantity({
+            value: roundTo(nr.dosePerSpray.value * high, 4),
+            unit: nr.dosePerSpray.unit,
+          })
+          list.push({
+            tone: 'notice',
+            text: `Spray pumps deliver whole sprays: ${sprayLabel(low)} = ${lowDose}, ${sprayLabel(high)} = ${highDose}. Adjust liquid or dose for whole sprays.`,
+          })
+        }
       }
       if (!nr.belowOneSpray && nr.volumeMl > 0.5 + 1e-9) {
         list.push({
@@ -472,6 +626,9 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     if (!r) return list
     if (p.volumeMl > (state.diluentMl ?? 0) + 1e-9) {
       list.push({ tone: 'alert', text: 'This dose is more than the vial contains.' })
+    } else {
+      const remWarn = remainingSupplyWarning(p.volumeMl)
+      if (remWarn) list.push(remWarn)
     }
     if (!r.fits) {
       list.push({
@@ -499,6 +656,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
 
   return {
     state,
+    isLocked,
     peptide,
     isBlend,
     availableRoutes,
@@ -510,6 +668,7 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
     syringe,
     sprayer,
     vial,
+    concentration,
     dose,
     missingInputs,
     plan,
@@ -525,6 +684,18 @@ export function useCalculator(initial: Partial<CalculatorInput> = {}) {
       selectPeptide,
       selectCustom,
       selectCustomBlend,
+      loadVial,
+      unlockVial,
+      setRemainingSupply,
+      clearDose,
+      setCustomName,
+      setVialAmount,
+      setVialUnit,
+      setDiluentMl,
+      setComponentAmount,
+      setDoseValue,
+      setSyringeId,
+      setSprayerId,
       setRoute,
       setDoseBy,
       setDoseUnit,

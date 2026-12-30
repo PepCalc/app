@@ -21,7 +21,7 @@ import StatTile from '@/components/common/StatTile.vue'
 import EntriesTimeline from '@/components/journal/EntriesTimeline.vue'
 import DoseCountdown from '@/components/protocols/DoseCountdown.vue'
 import DueCard from '@/components/today/DueCard.vue'
-import { mdiCalculatorVariantOutline, mdiChevronRight } from '@/plugins/icons'
+import { mdiCalculatorVariantOutline, mdiChevronRight, mdiPlus } from '@/plugins/icons'
 
 interface TileItem {
   key: string
@@ -172,15 +172,20 @@ const hasSections = computed(
     <v-card v-if="isEmpty" class="pc-card-soft mb-4">
       <v-card-text class="pc-stack">
         <p class="text-title-large pc-display">Mix your first vial</p>
-        <p>Work out the draw, then save the vial. Everything stays on this device.</p>
+        <p>
+          Add a vial to track supply and schedules, or work out a draw first. Everything stays on
+          this device.
+        </p>
         <p class="text-body-small pc-muted d-flex align-center flex-wrap ga-1">
           <span>Units: {{ unitsSummary(settings.weightUnit, settings.heightUnit) }}.</span>
           <v-btn variant="text" :to="{ name: 'settings', hash: '#units' }">Change</v-btn>
         </p>
         <div class="d-flex flex-wrap ga-2">
+          <v-btn color="primary" variant="flat" :to="{ name: 'add-vial' }" :prepend-icon="mdiPlus">
+            Add a vial
+          </v-btn>
           <v-btn
-            color="primary"
-            variant="flat"
+            variant="tonal"
             :to="{ name: 'calculator' }"
             :prepend-icon="mdiCalculatorVariantOutline"
           >

@@ -19,7 +19,6 @@ import {
 import { ROUTE_LABELS } from '@/domain/routes'
 import { SITE_LABELS } from '@/domain/sites'
 import { formatQuantity, roundTo, unitLabel } from '@/domain/units'
-import { CUSTOM_PEPTIDE } from '@/composables/useCalculator'
 import { useEntries } from '@/composables/useEntries'
 import { useNow } from '@/composables/useNow'
 import {
@@ -472,7 +471,19 @@ async function deleteProtocol(p: ProtocolRow) {
           </v-card>
 
           <section class="pc-stack pc-stack--tight">
-            <h2 class="pc-display text-title-large">Vials</h2>
+            <div class="d-flex flex-wrap align-center justify-space-between ga-2">
+              <h2 class="pc-display text-title-large">Vials</h2>
+              <v-btn
+                :to="{
+                  name: 'add-vial',
+                  query: { from: props.peptideKey },
+                }"
+                variant="tonal"
+                :prepend-icon="mdiPlus"
+              >
+                Add another vial
+              </v-btn>
+            </div>
             <VialCard
               v-for="vial in vials"
               :key="vial.id"
@@ -481,18 +492,6 @@ async function deleteProtocol(p: ProtocolRow) {
               :title="shelf.displayName(vial)"
               :now="now"
             />
-            <div>
-              <v-btn
-                :to="{
-                  name: 'calculator',
-                  query: { peptide: peptide ? peptide.id : CUSTOM_PEPTIDE },
-                }"
-                variant="tonal"
-                :prepend-icon="mdiPlus"
-              >
-                Add another vial
-              </v-btn>
-            </div>
           </section>
         </div>
 
@@ -541,7 +540,11 @@ async function deleteProtocol(p: ProtocolRow) {
     <v-card v-else-if="shelf.loaded" variant="tonal">
       <v-card-text>
         This peptide is not on your shelf.
-        <v-btn :to="{ name: 'calculator' }" variant="text">Open calculator</v-btn>
+        <v-btn
+          :to="{ name: 'add-vial', query: peptide ? { peptide: peptide.id } : {} }"
+          variant="text"
+          >Add a vial</v-btn
+        >
       </v-card-text>
     </v-card>
   </div>

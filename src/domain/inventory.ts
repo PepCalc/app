@@ -1,4 +1,4 @@
-import { convert, type AmountUnit, type Quantity } from './units'
+import { areCompatible, convert, type AmountUnit, type Quantity } from './units'
 import { vialAgeText, type AgeLimits, type AgeTier } from './vialAge'
 
 export interface VialContents {
@@ -32,11 +32,18 @@ export function vialBalance(
   draws: readonly DrawRecord[],
   typicalDose?: Quantity,
 ): VialBalance {
-  const used = draws.reduce((sum, d) => sum + convert(d.dose, vial.unit).value, 0)
+  const used = draws.reduce(
+    (sum, d) =>
+      sum + (areCompatible(d.dose.unit, vial.unit) ? convert(d.dose, vial.unit).value : 0),
+    0,
+  )
   const usedMl = draws.reduce((sum, d) => sum + d.volumeMl, 0)
   const remainingAmount = Math.max(0, vial.amount - used)
   const remainingMl = Math.max(0, vial.diluentMl - usedMl)
-  const typical = typicalDose ? convert(typicalDose, vial.unit).value : 0
+  const typical =
+    typicalDose && areCompatible(typicalDose.unit, vial.unit)
+      ? convert(typicalDose, vial.unit).value
+      : 0
   return {
     remainingAmount,
     remainingMl,

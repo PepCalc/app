@@ -209,7 +209,7 @@ const chartedCount = computed(
         <v-btn v-if="chartedCount >= 2" :to="{ name: 'levels' }" variant="tonal">
           Compare levels
         </v-btn>
-        <v-btn :to="{ name: 'calculator' }" color="primary" variant="flat" :prepend-icon="mdiPlus">
+        <v-btn :to="{ name: 'add-vial' }" color="primary" variant="flat" :prepend-icon="mdiPlus">
           Add a vial
         </v-btn>
       </div>
@@ -218,7 +218,7 @@ const chartedCount = computed(
     <v-card v-if="shelf.loaded && !shelf.vials.length" variant="tonal">
       <v-card-text class="pc-stack pc-stack--tight">
         <p><strong>No vials yet.</strong></p>
-        <p class="pc-muted">Save one from the calculator.</p>
+        <p class="pc-muted">Add a vial to track supply, schedules and draws.</p>
       </v-card-text>
     </v-card>
 

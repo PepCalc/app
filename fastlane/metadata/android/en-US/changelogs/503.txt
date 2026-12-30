@@ -1,0 +1,1 @@
+Add a vial gets its own screen under Stack, with mixing notes inside the vial card and an optional usual dose and draw estimate. Open any shelf vial in Calculator with its contents and water locked and the remaining supply shown. Actions now sit in cards on tablets and phones.

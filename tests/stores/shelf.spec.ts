@@ -159,4 +159,39 @@ describe('shelf store draws', () => {
 
     expect(shelf.vialsOf('bpc-157').map((v) => v.id)).toEqual([active.id, archived.id])
   })
+
+  it('falls back to logged draw dose in referenceDoseFor and supports dynamic doseOverride in balanceOf', async () => {
+    const shelf = useShelfStore()
+    const vial = await shelf.addVial({
+      peptideId: 'semaglutide',
+      name: 'Semaglutide',
+      kind: 'single',
+      unit: 'mg',
+      amount: 5,
+      diluentMl: 2,
+      components: null,
+      typicalDose: null,
+      pkOverride: null,
+      reconstitutedAt: '2026-10-20T08:00:00.000Z',
+      status: 'active',
+      notes: '',
+    })
+
+    expect(shelf.referenceDoseFor(vial)).toBeNull()
+    expect(shelf.balanceOf(vial).dosesLeft).toBeNull()
+
+    await shelf.addDraw({
+      vialId: vial.id,
+      takenAt: '2026-10-21T08:00:00.000Z',
+      dose: { value: 0.5, unit: 'mg' },
+      volumeMl: 0.2,
+      syringeId: 'u100-1ml',
+      notes: '',
+    })
+
+    const refreshed = shelf.vialById(vial.id)!
+    expect(shelf.referenceDoseFor(refreshed)).toEqual({ value: 0.5, unit: 'mg' })
+    expect(shelf.balanceOf(refreshed).dosesLeft).toBe(9)
+    expect(shelf.balanceOf(refreshed, { value: 1, unit: 'mg' }).dosesLeft).toBe(4)
+  })
 })

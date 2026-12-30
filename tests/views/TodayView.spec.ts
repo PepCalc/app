@@ -56,6 +56,7 @@ describe('TodayView', () => {
   it('shows the Mix your first vial empty state with units line on an empty database', async () => {
     const { wrapper } = await mountToday()
     expect(wrapper.text()).toContain('Mix your first vial')
+    expect(wrapper.text()).toContain('Add a vial')
     expect(wrapper.text()).toContain('Open the calculator')
     expect(wrapper.text()).toMatch(/Units: .+\./)
   })

@@ -92,8 +92,22 @@ export const useShelfStore = defineStore('shelf', () => {
     return drawsByVial.value.get(vialId) ?? []
   }
 
-  function balanceOf(vial: VialRow): VialBalance {
-    return vialBalance(vial, drawsFor(vial.id), vial.typicalDose ?? undefined)
+  /** Usual dose for a vial: explicit typicalDose first, else protocol/draw default. */
+  function referenceDoseFor(vial: VialRow): Quantity | null {
+    if (vial.typicalDose && areCompatible(vial.typicalDose.unit, vial.unit)) {
+      return vial.typicalDose
+    }
+    return drawDefaultsFor(vial).dose
+  }
+
+  function balanceOf(vial: VialRow, doseOverride?: Quantity | null): VialBalance {
+    const refDose =
+      doseOverride !== undefined
+        ? doseOverride && areCompatible(doseOverride.unit, vial.unit)
+          ? doseOverride
+          : undefined
+        : (referenceDoseFor(vial) ?? undefined)
+    return vialBalance(vial, drawsFor(vial.id), refDose)
   }
 
   /** All vials matching `key`, active first, each ordered most recently used first. */
@@ -252,6 +266,7 @@ export const useShelfStore = defineStore('shelf', () => {
     displayName,
     vialNumber,
     drawsFor,
+    referenceDoseFor,
     balanceOf,
     pkFor,
     dosesOf,

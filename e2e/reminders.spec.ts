@@ -3,15 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { acceptDisclaimer, choose } from './helpers'
 
 async function seedBpc157(page: Page) {
-  await page.goto('./#/calculator')
+  await page.goto('./#/stack/new')
   await acceptDisclaimer(page)
   await page.locator('.v-select').first().click()
   await page.getByRole('option', { name: /BPC-157/ }).click()
   await choose(page, 'Peptide in vial', '5 mg')
   await choose(page, 'Bacteriostatic water added', '2 mL')
-  await choose(page, 'Dose', '250 mcg')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/bpc-157$/)
 }
 
 test('Add reminder shows Notify me disabled on the web and calendar invite enabled', async ({

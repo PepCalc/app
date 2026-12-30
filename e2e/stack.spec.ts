@@ -1,18 +1,32 @@
 import { expect, test } from '@playwright/test'
-import { acceptDisclaimer, choose } from './helpers'
+import { acceptDisclaimer } from './helpers'
 
 test('manages a peptide on Stack, keeps levels off VialView, and supports redirects and Compare levels', async ({
   page,
 }) => {
-  await page.goto('./#/calculator?peptide=semaglutide')
+  await page.goto('./#/stack')
   await acceptDisclaimer(page)
 
-  // Save Semaglutide and Tirzepatide vials.
+  // Add a Semaglutide vial from Stack (stays under Stack, shows expandable rough estimate, and lands on PeptideView).
+  await page.getByRole('link', { name: 'Add a vial' }).click()
+  await expect(page).toHaveURL(/#\/stack\/new$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a vial' })).toBeVisible()
+  const estimateCard = page.getByTestId('estimate-section-card')
+  await expect(estimateCard).toBeVisible()
+  await page.locator('.v-select').first().click()
+  await page.getByRole('option', { name: /More \/ Custom/ }).click()
+  const picker = page.getByRole('dialog').filter({ hasText: 'More & Custom' })
+  await picker.getByRole('textbox', { name: 'Search peptides' }).fill('Semaglutide')
+  await picker
+    .locator('.v-list-item')
+    .filter({ hasText: /^\s*Semaglutide/ })
+    .first()
+    .click()
+  await expect(estimateCard).toContainText('~15 units')
+  await estimateCard.getByRole('button', { name: /Usual dose and draw estimate/ }).click()
+  await expect(page.getByTestId('rough-estimate-headline')).toContainText('~15')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
-
-  await page.getByRole('link', { name: 'Stack', exact: true }).first().click()
-  await page.getByRole('link', { name: /^Semaglutide/ }).click()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
   await expect(page.getByRole('heading', { name: 'Semaglutide' })).toBeVisible()
 
   // Set a weekly schedule and log a draw from the peptide page.
@@ -51,16 +65,13 @@ test('manages a peptide on Stack, keeps levels off VialView, and supports redire
   await expect(page).toHaveURL(new RegExp(`#/stack/vial/${vialId}$`))
 
   // Add a second peptide to compare levels, then archive the first vial.
-  await page.goto('./#/calculator')
+  await page.goto('./#/stack')
+  await page.getByRole('link', { name: 'Add a vial' }).click()
   await expect(page.getByRole('button', { name: 'Save vial to shelf' })).toBeVisible()
-  await page.locator('.v-select').first().click()
-  await page
-    .getByRole('option', { name: /Tirzepatide/ })
-    .first()
-    .click()
-  await choose(page, 'Dose', '2.5 mg')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged 2.5 mg of Tirzepatide/)).toBeVisible()
 
   await page.getByRole('link', { name: 'Stack', exact: true }).first().click()

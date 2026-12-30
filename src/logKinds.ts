@@ -63,7 +63,7 @@ export const LOG_KINDS: readonly LogKind[] = [
     disabled: () =>
       useShelfStore().activeVials.length > 0
         ? null
-        : { hint: 'Save a vial first.', to: { name: 'calculator' } },
+        : { hint: 'Add a vial first.', to: { name: 'add-vial' } },
     dialog: LogDrawDialog,
     props: (target) => {
       if (!target) return emptyProps('dose')

@@ -213,18 +213,42 @@ test('dismisses the mixing advisor by swiping down inside it', async ({ page, br
   await expect(advisor).toBeVisible()
 })
 
-test('saves a vial, logs a draw and tracks the balance', async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
-  // Semaglutide defaults: 5 mg vial, 3 mL water, 0.25 mg dose.
-  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
+test('adds a vial, loads it in the calculator with locked contents and remaining balance, and logs a draw', async ({
+  page,
+}) => {
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
+  // Semaglutide defaults: 5 mg vial, 3 mL water, 0.25 mg dose -> ~15 units rough estimate.
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a vial' })).toBeVisible()
+  await expect(page.getByTestId('save-vial-card')).toBeVisible()
+  const estimateCard = page.getByTestId('estimate-section-card')
+  await expect(estimateCard).toContainText('~15 units')
+  await estimateCard.getByRole('button', { name: /Usual dose and draw estimate/ }).click()
+  await expect(page.getByTestId('rough-estimate-headline')).toContainText('~15')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+
+  // Load the existing vial directly from the Calculator tab.
+  await page.getByRole('link', { name: 'Calculator', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Load existing vial' }).click()
+  await page.getByRole('listitem').filter({ hasText: 'Semaglutide' }).click()
+  await expect(page.getByTestId('existing-vial-card')).toContainText(
+    'From your shelf · Existing vial',
+  )
+  await expect(page.getByTestId('existing-vial-card')).toContainText('Locked')
+  await expect(page.getByTestId('locked-vial-fields')).toContainText('Vial contents · Locked')
+  await expect(page.getByTestId('existing-vial-remaining')).toContainText('5 mg left')
+
   // A dose other than the vial's typical one: logging must not reset it.
   await choose(page, 'Dose', '0.5 mg')
   await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
+  await expect(page.getByTestId('existing-vial-remaining')).toContainText(
+    '~10 doses left at 0.5 mg',
+  )
   await page.getByRole('button', { name: 'Log this draw now' }).click()
   await expect(page.getByText(/Logged 0.5 mg of Semaglutide/)).toBeVisible()
   await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('30')
+  await expect(page.getByTestId('existing-vial-remaining')).toContainText('4.5 mg left')
 
   await page.getByRole('link', { name: 'Open vial' }).click()
   await expect(page.getByText('4.5', { exact: false }).first()).toBeVisible()
@@ -242,13 +266,16 @@ test('saves a vial, logs a draw and tracks the balance', async ({ page }) => {
 })
 
 test('numbers twin vials, ages them, and pages the draw history', async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   for (let i = 0; i < 2; i++) {
-    await page.goto('./#/calculator?peptide=semaglutide')
-    await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
+    await page.goto('./#/stack/new?peptide=semaglutide')
+    await expect(page.getByTestId('estimate-section-card')).toContainText('~15 units')
     await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-    await expect(page.getByText('From your shelf')).toBeVisible()
+    await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
   }
+  await page.getByRole('link', { name: 'Calculate', exact: true }).click()
+  await expect(page.getByTestId('existing-vial-card')).toContainText('Semaglutide #2')
   for (let i = 0; i < 11; i++) {
     await page.getByRole('button', { name: 'Log this draw now' }).click()
   }
@@ -277,19 +304,23 @@ test('numbers twin vials, ages them, and pages the draw history', async ({ page 
 test('sets a protocol, counts down to the next dose, and filters draws by peptide', async ({
   page,
 }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged 0.25 mg of Semaglutide/)).toBeVisible()
-  await page.goto('./#/calculator')
-  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
+
+  await page.goto('./#/stack/new')
   await page.locator('.v-select').first().click()
   await page.getByRole('option', { name: /BPC-157/ }).click()
   await choose(page, 'Peptide in vial', '5 mg')
   await choose(page, 'Bacteriostatic water added', '2 mL')
-  await choose(page, 'Dose', '250 mcg')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/bpc-157$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged 250 mcg of BPC-157/)).toBeVisible()
 
   // The old History tab's address still opens the Stack tab that replaced it.
@@ -325,15 +356,15 @@ test('sets a protocol, counts down to the next dose, and filters draws by peptid
 })
 
 test('projects levels while setting a protocol, then draws them on its page', async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
-  await page.goto('./#/calculator')
-  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.goto('./#/stack/new')
   await page.locator('.v-select').first().click()
   await page.getByRole('option', { name: /BPC-157/ }).click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/bpc-157$/)
 
   // No human data: the form says why rather than drawing a curve.
   await page.goto('./#/stack')
@@ -378,17 +409,23 @@ test('projects levels while setting a protocol, then draws them on its page', as
 })
 
 test('calculates a draw from a protocol, then switches vial', async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.getByRole('link', { name: 'Calculate', exact: true }).click()
+  await expect(page.getByText('From your shelf · Existing vial')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Use a different vial' })).toBeHidden()
 
   // A second vial of the same peptide, used most recently, with less water.
-  await page.goto('./#/calculator?peptide=semaglutide')
-  await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('15')
+  await page.goto('./#/stack/semaglutide')
+  await page.getByRole('link', { name: 'Add another vial' }).click()
+  await expect(page.getByTestId('estimate-section-card')).toContainText('~15 units')
   await choose(page, 'Bacteriostatic water added', '2 mL')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.getByRole('link', { name: 'Calculate', exact: true }).click()
+  await expect(page.getByText('From your shelf · Existing vial')).toBeVisible()
   await page.getByRole('button', { name: 'Log this draw now' }).click()
   await expect(page.getByText(/^Logged /)).toBeVisible()
 
@@ -405,7 +442,7 @@ test('calculates a draw from a protocol, then switches vial', async ({ page }) =
   await expect(dialog).toBeHidden()
 
   await page.getByRole('link', { name: 'Calculate', exact: true }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page.getByText('From your shelf · Existing vial')).toBeVisible()
   await expect(page.getByText('5 mg in 2 mL')).toBeVisible()
   await expect(page.getByTestId('draw-headline').locator('.pc-edit-num__value')).toHaveText('10')
 
@@ -416,19 +453,20 @@ test('calculates a draw from a protocol, then switches vial', async ({ page }) =
 })
 
 test('overlays the levels of several peptides on one chart', async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged .+ of Semaglutide/)).toBeVisible()
-  await page.goto('./#/calculator')
+
+  await page.goto('./#/stack/new')
   await expect(page.getByRole('button', { name: 'Save vial to shelf' })).toBeVisible()
-  await page.locator('.v-select').first().click()
-  await page
-    .getByRole('option', { name: /Tirzepatide/ })
-    .first()
-    .click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged .+ of Tirzepatide/)).toBeVisible()
 
   await page.goto('./#/stack')
@@ -447,9 +485,10 @@ test('overlays the levels of several peptides on one chart', async ({ page }) =>
 })
 
 test("marks one peptide's doses on the weight line and switches peptide", async ({ page }) => {
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('link', { name: 'Open vial' }).click()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
   for (const [when, amount] of [
     ['2026-06-01T09:00', '0.25'],
     ['2026-06-08T09:00', '0.5'],
@@ -462,15 +501,10 @@ test("marks one peptide's doses on the weight line and switches peptide", async 
     await expect(draw).toBeHidden()
   }
 
-  await page.goto('./#/calculator')
+  await page.goto('./#/stack/new')
   await expect(page.getByRole('button', { name: 'Save vial to shelf' })).toBeVisible()
-  await page.locator('.v-select').first().click()
-  await page
-    .getByRole('option', { name: /Tirzepatide/ })
-    .first()
-    .click()
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('link', { name: 'Open vial' }).click()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
   await page.getByRole('button', { name: 'Log a draw' }).first().click()
   const tirzDraw = page.getByRole('dialog')
   await tirzDraw.getByLabel('Dose').fill('2.5')
@@ -537,10 +571,11 @@ test('works offline after the first visit, including stored data', async ({
     browserName === 'webkit',
     'Playwright WebKit does not drive service workers reliably; offline is verified on Chromium',
   )
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await waitForServiceWorker(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
 
   await context.setOffline(true)
   await page.goto('./#/shelf')
@@ -650,9 +685,9 @@ test('swiping an open dropdown scrolls neither the page nor the dialog behind it
   await expect(menu).toBeHidden()
   await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
 
+  await page.goto('./#/stack/new')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
-  await page.getByRole('link', { name: 'Stack', exact: true }).first().click()
+  await expect(page).toHaveURL(/#\/stack\/tirzepatide$/)
   await page.getByRole('button', { name: 'Log a draw' }).click()
   const dialog = page.getByRole('dialog', { name: 'Log a draw' })
   const body = dialog.locator('.v-card-text')
@@ -883,10 +918,13 @@ test('exports draws and estimated levels as a PDF, offline', async ({
     browserName === 'webkit',
     'Playwright WebKit does not drive service workers reliably; offline is verified on Chromium',
   )
-  await openCalculator(page, 'semaglutide')
+  await page.goto('./#/stack/new?peptide=semaglutide')
+  await acceptDisclaimer(page)
   await waitForServiceWorker(page)
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await page.getByRole('button', { name: 'Log this draw now' }).click()
+  await expect(page).toHaveURL(/#\/stack\/semaglutide$/)
+  await page.getByRole('button', { name: 'Log a draw' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log draw' }).click()
   await expect(page.getByText(/Logged 0.25 mg of Semaglutide/)).toBeVisible()
 
   // The PDF writer is a lazily loaded chunk; it must come from the precache.
@@ -1009,8 +1047,17 @@ test('calculates, saves and logs a nasal spray dose for N-Acetyl Semax Amidate',
   await expect(page.getByTestId('nasal-headline').locator('.pc-edit-num__value')).toHaveText('2')
   await expect(page.getByText('100 mcg per spray')).toBeVisible()
 
+  await expect(page.getByTestId('setup-vial-card')).toBeVisible()
+  await page.getByRole('link', { name: 'Set up as a new vial' }).click()
+  await expect(page).toHaveURL(/#\/stack\/new/)
+  const nasalEstimate = page.getByTestId('estimate-section-card')
+  await expect(nasalEstimate).toContainText('~2 sprays')
+  await nasalEstimate.getByRole('button', { name: /Usual dose and draw estimate/ }).click()
+  await expect(page.getByTestId('rough-estimate-headline')).toContainText('~2')
   await page.getByRole('button', { name: 'Save vial to shelf' }).click()
-  await expect(page.getByText('From your shelf')).toBeVisible()
+  await expect(page).toHaveURL(/#\/stack\/n-acetyl-semax-amidate$/)
+  await page.getByRole('link', { name: 'Calculate', exact: true }).click()
+  await expect(page.getByText('From your shelf · Existing vial')).toBeVisible()
   await page.getByRole('button', { name: 'Log this draw now' }).click()
   await expect(page.getByText(/Logged 200 mcg of N-Acetyl Semax Amidate/)).toBeVisible()
 

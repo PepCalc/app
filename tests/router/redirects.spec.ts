@@ -20,8 +20,11 @@ describe('router redirects and resolution', () => {
     expect(router.currentRoute.value.name).toBe('stack')
   })
 
-  it('resolves /stack/levels to levels and encoded custom keys to peptide', async () => {
+  it('resolves /stack/new to add-vial, /stack/levels to levels, and encoded custom keys to peptide', async () => {
     const router = createAppRouter(createMemoryHistory())
+
+    await router.push('/stack/new')
+    expect(router.currentRoute.value.name).toBe('add-vial')
 
     await router.push('/stack/levels')
     expect(router.currentRoute.value.name).toBe('levels')

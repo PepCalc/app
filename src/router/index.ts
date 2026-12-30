@@ -25,6 +25,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Stack' },
   },
   {
+    path: '/stack/new',
+    name: 'add-vial',
+    component: () => import('@/views/AddVialView.vue'),
+    meta: { title: 'Add a vial' },
+  },
+  {
     path: '/stack/levels',
     name: 'levels',
     component: () => import('@/views/LevelsView.vue'),

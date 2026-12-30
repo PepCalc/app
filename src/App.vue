@@ -54,8 +54,9 @@ const NAV = [
 // Phones get bottom navigation within thumb reach; tablets and desktops a side rail.
 const wide = computed(() => display.mdAndUp.value)
 
-// A page under a tab keeps that tab lit: vials, peptides and compare levels under Stack, entries under Progress, Health apps under Settings.
+// A page under a tab keeps that tab lit: vials, new vial, peptides and compare levels under Stack, entries under Progress, Health apps under Settings.
 const UNDER: Record<string, string> = {
+  'add-vial': 'stack',
   vial: 'stack',
   peptide: 'stack',
   levels: 'stack',

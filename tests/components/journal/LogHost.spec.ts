@@ -78,7 +78,7 @@ describe('LogHost', () => {
     )!
     expect(drawBtn.getAttribute('aria-disabled')).toBe('true')
     expect(drawBtn.classList.contains('v-list-item--disabled')).toBe(true)
-    expect(sheet.textContent).toContain('Save a vial first.')
+    expect(sheet.textContent).toContain('Add a vial first.')
   })
 
   it('opens an empty Weigh-in dialog when Weight is chosen', async () => {

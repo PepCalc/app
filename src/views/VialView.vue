@@ -12,7 +12,7 @@ import { findPeptide } from '@/data'
 import type { NewVial } from '@/db/repository'
 import { concentrationOf } from '@/domain/reconstitution'
 import { ROUTE_LABELS } from '@/domain/routes'
-import { roundTo, unitLabel } from '@/domain/units'
+import { formatQuantity, roundTo, unitLabel } from '@/domain/units'
 import { sameProductKey } from '@/domain/vials'
 import { daysBetween, formatRelativeDays } from '@/services/time'
 import { useLogStore } from '@/stores/log'
@@ -87,6 +87,7 @@ const peptideName = computed(() =>
 )
 const draws = computed(() => (vial.value ? shelf.drawsFor(vial.value.id) : []))
 const balance = computed(() => (vial.value ? shelf.balanceOf(vial.value) : null))
+const referenceDose = computed(() => (vial.value ? shelf.referenceDoseFor(vial.value) : null))
 /* The age panel sits low on the page, so a vial nearing or past its limit also says so up top. */
 const { age } = useVialAge(vial, now)
 
@@ -213,9 +214,10 @@ async function deleteVial() {
                 </p>
                 <p class="pc-muted pc-num">
                   {{ roundTo(balance.remainingMl, 2) }} mL of liquid
-                  <template v-if="balance.dosesLeft !== null">
-                    · about {{ balance.dosesLeft }} doses of {{ vial.typicalDose?.value }}
-                    {{ unitLabel(vial.typicalDose?.unit ?? vial.unit) }}
+                  <template v-if="balance.dosesLeft !== null && referenceDose">
+                    · about {{ balance.dosesLeft }}
+                    {{ balance.dosesLeft === 1 ? 'dose' : 'doses' }} of
+                    {{ formatQuantity(referenceDose) }}
                   </template>
                 </p>
               </div>
