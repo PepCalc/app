@@ -278,13 +278,12 @@
 
   /*
    * Menus (every v-select list and v-menu) default to Vuetify's `reposition` scroll strategy,
-   * which leaves the page scrollable. A short list that does not scroll, or a long one at its
-   * end, then hands the swipe to whatever sits behind it: the page, or the dialog holding the
-   * field. Lock the root and any open dialog body while a menu is open, and keep a menu's own
-   * scrolling inside it.
+   * which leaves the page scrollable. Lock `html` (not `body`: `overflow: hidden` on `body`
+   * blocks touch scrolling inside `position: absolute` menus on Android WebView/Chrome) and any
+   * open dialog body while a menu is open. Keep `.v-list` as the sole scroll container inside
+   * a select menu so touch gestures never fight nested `overflow: auto` wrappers.
    */
-  html:has(.v-menu.v-overlay--active),
-  html:has(.v-menu.v-overlay--active) body {
+  html:has(.v-menu.v-overlay--active) {
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -298,13 +297,18 @@
     overflow-y: hidden;
   }
 
+  .v-menu > .v-overlay__content.v-select__content > .v-sheet {
+    overflow: hidden;
+  }
+
   .v-dialog > .v-overlay__content > .v-card,
   .v-dialog--scrollable > .v-overlay__content > .v-card > .v-card-text,
-  .v-menu > .v-overlay__content > .v-sheet,
   .v-menu > .v-overlay__content > .v-list,
   .v-menu > .v-overlay__content > .v-card,
   .v-menu .v-list {
     overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   .v-overlay__scrim {

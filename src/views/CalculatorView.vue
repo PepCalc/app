@@ -327,7 +327,7 @@ function useVial(id: string) {
               item-title="title"
               item-value="value"
               label="Peptide"
-              :menu-props="{ maxHeight: 540 }"
+              :menu-props="{ maxHeight: 400 }"
               @update:model-value="onSelectPeptide($event as string)"
             >
               <template #selection>
